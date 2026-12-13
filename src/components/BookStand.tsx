@@ -128,7 +128,7 @@ export function BookStand({ side, onSide, folded, onFold, cells, rows, mostRows,
           {children}
           {/* 아래 오른쪽: 판 색. 여기와 색 창에서 끄는 것은 판을 옮기지 않는다 */}
           <div className="stand-paint" onPointerDown={(event) => event.stopPropagation()}>
-            <ColorPicker color={color || WOOD} custom={!!color} onColor={onColor} basics={BOARD_BASICS} kept={kept} reset={{ color: WOOD, run: () => onColor('') }} />
+            <ColorPicker palette color={color || WOOD} custom={!!color} onColor={onColor} basics={BOARD_BASICS} kept={kept} reset={{ color: WOOD, run: () => onColor('') }} />
           </div>
         </>
       )}
