@@ -4,7 +4,7 @@ import { noise, tooth } from './ink/grain';
 
 const SIDE = 256;
 /** 크라프트지의 바탕색 */
-export const KRAFT = '#c9a574';
+export const KRAFT = '#dcc29b';
 /** 밝은 종이, 어두운 종이, 크라프트지 */
 export type Grainy = 'day' | 'night' | 'kraft';
 const made = new Map<Grainy, HTMLCanvasElement>();

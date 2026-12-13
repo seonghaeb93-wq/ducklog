@@ -28,12 +28,19 @@ export const TEXTURES: Record<Grain, Texture> = {
   color: { holes: 0.3, alpha: [0.45, 0.9], dot: 1.6, rough: 1.2, width: 1.7, thick: 0.9 },
   // 수채화: 넓은 붓에 얼룩진 옅은 물감. 겹칠수록 진해진다.
   water: { holes: 0, alpha: [0.25, 1], dot: 2.5, rough: 2.2, width: 3.6 },
-  // 크레파스: 뭉친 왁스. 종이 결의 골은 희게 비고, 가장자리가 울퉁불퉁하다.
-  crayon: { holes: 0, alpha: [0.45, 1], dot: 2.1, rough: 3.6, width: 3.8 },
+  // 크레파스: 결 무늬를 쓰지 않고 crayon.ts의 덩어리로 그린다. 여기서는 굵기만 쓴다.
+  crayon: { holes: 0, alpha: [1, 1], dot: 1, rough: 0, width: 3 },
 };
 
 /** 자글거림의 크기. 가는 연필일수록 결과 흔들림도 잘다. */
 export const fineness = (size: number) => Math.max(0.12, Math.min(0.8, size / 10));
+
+/** 글(획의 id)에서 늘 같은 수 하나 */
+export function seedOf(text: string): number {
+  let seed = 0;
+  for (const letter of text) seed = (Math.imul(seed, 31) + letter.charCodeAt(0)) | 0;
+  return Math.abs(seed) % 100000;
+}
 
 /** 같은 입력이면 항상 같은 0~1 값. 다시 그려도 질감이 흔들리지 않는다. */
 export function noise(x: number, y: number): number {
@@ -66,14 +73,6 @@ function tile(grain: Grain, color: string): HTMLCanvasElement {
   context.fillStyle = color;
   for (let y = 0; y < 128; y++) {
     for (let x = 0; x < 128; x++) {
-      if (grain === 'crayon') {
-        // 종이의 봉우리에만 묻는다. 점이 아니라 덩어리로 비어야 크레파스처럼 보인다.
-        const peak = tooth(x, y, 4) * 0.5 + tooth(x, y, 2) * 0.3 + noise(x + 300, y) * 0.2;
-        if (peak < 0.4) continue;
-        context.globalAlpha = peak < 0.47 ? alpha[0] : alpha[1];
-        context.fillRect(x, y, 1, 1);
-        continue;
-      }
       if (noise(x, y) < holes) continue;
       // 수채화의 진하기는 점이 아니라 넓은 얼룩으로 변한다.
       const shade = grain === 'water' ? tooth(x, y, 16) * 0.85 + noise(y + 500, x) * 0.15 : noise(y + 500, x);
@@ -85,11 +84,13 @@ function tile(grain: Grain, color: string): HTMLCanvasElement {
   return canvas;
 }
 
-export function grainFill(context: CanvasRenderingContext2D, grain: Grain, color: string, size: number): CanvasPattern | string {
-  if (grain === 'plain') return color;
+/** seed는 획마다 다른 수. 무늬를 그만큼 밀고 돌려, 덧쓰거나 이어 그려도 같은 결이 겹치지 않게 한다. */
+export function grainFill(context: CanvasRenderingContext2D, grain: Grain, color: string, size: number, seed = 0): CanvasPattern | string {
+  if (grain === 'plain' || grain === 'crayon') return color;
   const pattern = context.createPattern(tile(grain, color), 'repeat');
   if (!pattern) return color;
   const dot = TEXTURES[grain].dot * Math.max(0.5, fineness(size));
-  pattern.setTransform(new DOMMatrix([dot, 0, 0, dot, 0, 0]));
+  const [dx, dy] = seed ? [noise(seed, 3) * 128 * dot, noise(seed, 9) * 128 * dot] : [0, 0];
+  pattern.setTransform(new DOMMatrix().translate(dx, dy).rotate((seed % 4) * 90).scale(dot));
   return pattern;
 }

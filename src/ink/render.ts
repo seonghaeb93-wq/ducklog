@@ -2,8 +2,9 @@ import { getStroke } from 'perfect-freehand';
 import type { Item, Point, StrokeItem } from '../tools/types';
 import { nibPoints } from './fountain';
 import { inkFor } from './night';
-import { TEXTURES, fineness, grainFill, noise } from './grain';
+import { TEXTURES, fineness, grainFill, noise, seedOf } from './grain';
 import { LAYER_ALPHA, washLayers } from './wash';
+import { crayonDabs } from './crayon';
 
 const paths = new WeakMap<StrokeItem, Path2D>();
 /** 수채화의 겹겹 */
@@ -81,6 +82,7 @@ function pathFor(item: StrokeItem): Path2D {
 
   // 연필은 가장자리를 조금씩 흔들어 거칠게 만든다.
   const rough = (texture?.rough ?? 0) * fineness(item.size);
+  const seed = rough ? seedOf(item.id) : 0;
   const path = new Path2D();
   outline.forEach(([x, y], i) => {
     // 만년필은 굵은 획의 테두리가 각지지 않게 곡선으로 잇는다.
@@ -89,8 +91,8 @@ function pathFor(item: StrokeItem): Path2D {
       path.quadraticCurveTo(x, y, (x + nextX) / 2, (y + nextY) / 2);
       return;
     }
-    const px = rough ? x + (noise(x, y) - 0.5) * rough * 2 : x;
-    const py = rough ? y + (noise(y, x) - 0.5) * rough * 2 : y;
+    const px = rough ? x + (noise(x + seed, y) - 0.5) * rough * 2 : x;
+    const py = rough ? y + (noise(y + seed, x) - 0.5) * rough * 2 : y;
     if (i) path.lineTo(px, py);
     else path.moveTo(px, py);
   });
@@ -102,18 +104,18 @@ function pathFor(item: StrokeItem): Path2D {
 /** 보정한 도형은 모서리가 뭉개지지 않게 곧은 선으로 긋는다 */
 function strokeShape(context: CanvasRenderingContext2D, item: StrokeItem, color: string) {
   const grain = item.tool === 'pencil' ? (item.grain ?? 'hb') : null;
-  context.strokeStyle = grain ? grainFill(context, grain, color, item.size) : color;
+  context.strokeStyle = grain ? grainFill(context, grain, color, item.size, seedOf(item.id)) : color;
   context.lineWidth = item.size * (grain ? TEXTURES[grain].width : 1) * (item.weight ?? 1);
   context.lineCap = 'round';
   context.lineJoin = 'round';
   context.beginPath();
-  const points = grain ? roughen(item.points, TEXTURES[grain].rough * fineness(item.size)) : item.points;
+  const points = grain ? roughen(item.points, TEXTURES[grain].rough * fineness(item.size), seedOf(item.id)) : item.points;
   points.forEach(([x, y], i) => (i ? context.lineTo(x, y) : context.moveTo(x, y)));
   context.stroke();
 }
 
 /** 연필 도형은 곧은 선도 손그림처럼 살짝 자글거리게 한다 */
-function roughen(points: Point[], rough: number): Point[] {
+function roughen(points: Point[], rough: number, seed: number): Point[] {
   return points.flatMap((to, i) => {
     if (!i) return [to];
     const from = points[i - 1];
@@ -121,34 +123,34 @@ function roughen(points: Point[], rough: number): Point[] {
     return Array.from({ length: steps }, (_, k): Point => {
       const x = from[0] + ((to[0] - from[0]) * (k + 1)) / steps;
       const y = from[1] + ((to[1] - from[1]) * (k + 1)) / steps;
-      return [x + (noise(x, y) - 0.5) * rough * 2, y + (noise(y, x) - 0.5) * rough * 2, to[2]];
+      return [x + (noise(x + seed, y) - 0.5) * rough * 2, y + (noise(y + seed, x) - 0.5) * rough * 2, to[2]];
     });
   });
 }
 
-/** 크레파스의 결: 긋는 방향을 따라 왁스가 더 두껍게 남은 줄. 획 밖으로는 나가지 않는다 */
-function streaks(context: CanvasRenderingContext2D, item: StrokeItem) {
-  const width = item.size * TEXTURES.crayon.width;
-  context.save();
-  context.clip(pathFor(item));
-  context.strokeStyle = context.fillStyle;
-  context.lineCap = 'round';
-  context.lineJoin = 'round';
-  for (const [at, thick] of [[-0.3, 0.14], [-0.04, 0.3], [0.27, 0.18], [0.45, 0.06]]) {
-    context.lineWidth = width * thick;
-    context.beginPath();
-    item.points.forEach(([x, y], i) => {
-      const [before, after] = [item.points[Math.max(0, i - 1)], item.points[Math.min(item.points.length - 1, i + 1)]];
-      const [dx, dy] = [after[0] - before[0], after[1] - before[1]];
-      const long = Math.hypot(dx, dy) || 1;
-      const off = at * width + (noise(x + at * 90, y) - 0.5) * width * 0.12;
-      const [px, py] = [x - (dy / long) * off, y + (dx / long) * off];
-      if (i) context.lineTo(px, py);
-      else context.moveTo(px, py);
+const crayons = new WeakMap<StrokeItem, { alpha: number; path: Path2D }[]>();
+
+/** 크레파스 덩어리를 옅은 층부터 칠한다. context의 진하기는 이미 1이어야 한다 */
+function crayon(context: CanvasRenderingContext2D, item: StrokeItem, color: string) {
+  let layers = crayons.get(item);
+  if (!layers) {
+    const width = item.size * TEXTURES.crayon.width * (item.shape ? (item.weight ?? 1) : 1);
+    layers = crayonDabs(item.points, width, seedOf(item.id)).map(({ alpha, dots }) => {
+      const path = new Path2D();
+      for (const [x, y, r] of dots) {
+        path.moveTo(x + r, y);
+        path.arc(x, y, r, 0, Math.PI * 2);
+      }
+      return { alpha, path };
     });
-    context.stroke();
+    crayons.set(item, layers);
   }
-  context.restore();
+  context.fillStyle = color;
+  for (const { alpha, path } of layers) {
+    context.globalAlpha = alpha;
+    context.fill(path);
+  }
+  context.globalAlpha = 1;
 }
 
 /** 수채화 한 번 칠하기 */
@@ -288,19 +290,15 @@ export function render(canvas: HTMLCanvasElement, items: Item[], logicalWidth: n
         } else wash(context, item, color);
         continue;
       }
+      if (item.tool === 'pencil' && item.grain === 'crayon') {
+        crayon(context, item, color);
+        continue;
+      }
       if (item.shape) {
         strokeShape(context, item, color);
         continue;
       }
-      context.fillStyle = item.tool === 'pencil' ? grainFill(context, item.grain ?? 'hb', color, item.size) : color;
-      if (item.tool === 'pencil' && item.grain === 'crayon') {
-        // 한 겹 옅게 칠하고 결을 더해, 겹쳐 칠할수록 빈틈이 메워지게 한다.
-        context.globalAlpha = 0.72;
-        context.fill(pathFor(item));
-        streaks(context, item);
-        context.globalAlpha = 1;
-        continue;
-      }
+      context.fillStyle = item.tool === 'pencil' ? grainFill(context, item.grain ?? 'hb', color, item.size, seedOf(item.id)) : color;
       context.fill(pathFor(item));
       // 4B는 테두리에 옅은 번짐을 한 겹 둘러 무른 심처럼 보이게 한다.
       if (item.tool === 'pencil' && item.grain === 'soft') {

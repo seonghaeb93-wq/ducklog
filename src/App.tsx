@@ -116,7 +116,7 @@ export function App() {
   const sheet = kraft ? KRAFT : look.sheet;
   const sheeted = sheetTheme(themeFor(look.theme), sheet);
   // 갈색 종이에서는 옅은 줄과 글씨가 묻혀 진하게 한다.
-  const theme = kraft ? { ...sheeted, line: '#a07a4a', text: '#3f2f1e', subtext: '#5e4a33' } : sheeted;
+  const theme = kraft ? { ...sheeted, line: '#b4946a', text: '#46362a', subtext: '#6a563f' } : sheeted;
   const night = isDarkSheet(sheet);
   const textured = look.skin !== 'basic';
   const grain: Grainy = kraft ? 'kraft' : night ? 'night' : 'day';

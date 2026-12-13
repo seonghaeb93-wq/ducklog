@@ -47,3 +47,26 @@ export function hexToHsv(hex: string): Hsv {
   }
   return { h: h * 60, s: max ? range / max : 0, v: max };
 }
+
+/*
+ * 색 고리 가운데의 원: 채도(s)와 밝기(v)의 네모를 원으로 펴서 고른다.
+ * 위가 흰색, 오른쪽이 원색, 아래와 왼쪽이 검정이다. x, y는 반지름을 1로 본 화면 좌표.
+ */
+const HALF = Math.SQRT1_2;
+
+/** 원 위의 자리 → 채도·밝기. 원 밖은 가장 가까운 가장자리로 본다 */
+export function fromDisc(x: number, y: number): { s: number; v: number } {
+  const long = Math.max(1, Math.hypot(x, y));
+  const [p, q] = [((x + y) / long) * HALF, ((y - x) / long) * HALF];
+  const root = (n: number) => Math.sqrt(Math.max(0, n));
+  const half = (a: number, b: number) => (root(2 + a * a - b * b + 2 * Math.SQRT2 * a) - root(2 + a * a - b * b - 2 * Math.SQRT2 * a)) / 2;
+  const clamp = (n: number) => Math.max(0, Math.min(1, n));
+  return { s: clamp((half(p, q) + 1) / 2), v: clamp(1 - (half(q, p) + 1) / 2) };
+}
+
+/** 채도·밝기 → 원 위의 자리 */
+export function toDisc(s: number, v: number): [x: number, y: number] {
+  const [a, b] = [2 * s - 1, 1 - 2 * v];
+  const [p, q] = [a * Math.sqrt(1 - (b * b) / 2), b * Math.sqrt(1 - (a * a) / 2)];
+  return [(p - q) * HALF, (p + q) * HALF];
+}

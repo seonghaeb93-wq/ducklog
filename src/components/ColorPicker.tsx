@@ -1,7 +1,7 @@
 import { LayoutGrid, Minus, Palette as PaletteIcon, Pipette, Plus } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { alphaOf, faded, hexToHsv, hsvToHex, parseHex, tinted, toHex, type Hsv } from '../ink/color';
+import { alphaOf, faded, fromDisc, hexToHsv, hsvToHex, parseHex, tinted, toDisc, toHex, type Hsv } from '../ink/color';
 import { sampler } from '../ink/eyedropper';
 import { penColors } from '../store/penColors';
 
@@ -13,14 +13,14 @@ export interface Slots {
   save(next: string[]): void;
 }
 
-/** 색 고리의 지름, 고리 안쪽 반지름, 가운데 마름모의 중심에서 꼭짓점까지 */
+/** 색 고리의 지름, 고리 안쪽 반지름, 가운데 원의 반지름 */
 const SIZE = 216;
 const MIDDLE = SIZE / 2;
 const INNER = 74;
-const CORNER = 62;
+const DISC = 62;
 const DEG = Math.PI / 180;
 
-/** 색상은 바깥 고리에서, 채도와 밝기는 가운데 마름모에서 고른다. 위가 흰색, 오른쪽이 원색, 아래와 왼쪽이 검정 */
+/** 색상은 바깥 고리에서, 채도와 밝기는 가운데 원에서 고른다. 위가 흰색, 오른쪽이 원색, 아래와 왼쪽이 검정 */
 function Wheel({ hsv, onChange }: { hsv: Hsv; onChange(next: Hsv): void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   /** 누른 채 끄는 동안에는 처음 누른 쪽만 바꾼다 */
@@ -38,22 +38,22 @@ function Wheel({ hsv, onChange }: { hsv: Hsv; onChange(next: Hsv): void }) {
     context.arc(MIDDLE, MIDDLE, MIDDLE, 0, Math.PI * 2);
     context.arc(MIDDLE, MIDDLE, INNER, 0, Math.PI * 2, true);
     context.fill();
-    // 마름모: 45도 돌린 정사각형. 한 변은 채도, 다른 변은 어두움
-    const side = CORNER * Math.SQRT2;
-    context.translate(MIDDLE, MIDDLE - CORNER);
-    context.rotate(Math.PI / 4);
-    context.fillStyle = hsvToHex({ h: hsv.h, s: 1, v: 1 });
-    context.fillRect(0, 0, side, side);
-    const white = context.createLinearGradient(0, 0, side, 0);
-    white.addColorStop(0, '#fff');
-    white.addColorStop(1, '#fff0');
-    const black = context.createLinearGradient(0, 0, 0, side);
-    black.addColorStop(0, '#0000');
-    black.addColorStop(1, '#000');
-    for (const fill of [white, black]) {
-      context.fillStyle = fill;
-      context.fillRect(0, 0, side, side);
+    // 가운데 원: 점마다 그 자리의 색을 칠한다. 가장자리는 한 점만큼 부드럽게
+    const size = DISC * 4;
+    const image = context.createImageData(size, size);
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const [dx, dy] = [(x + 0.5) / (size / 2) - 1, (y + 0.5) / (size / 2) - 1];
+        const cover = Math.min(1, (1 - Math.hypot(dx, dy)) * (size / 2) + 0.5);
+        if (cover <= 0) continue;
+        const hex = hsvToHex({ h: hsv.h, ...fromDisc(dx, dy) });
+        image.data.set([...[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)), Math.round(cover * 255)], (y * size + x) * 4);
+      }
     }
+    const disc = document.createElement('canvas');
+    disc.width = disc.height = size;
+    disc.getContext('2d')!.putImageData(image, 0, 0);
+    context.drawImage(disc, MIDDLE - DISC, MIDDLE - DISC, DISC * 2, DISC * 2);
   }, [hsv.h]);
 
   function pick(event: PointerEvent<HTMLDivElement>) {
@@ -67,14 +67,11 @@ function Wheel({ hsv, onChange }: { hsv: Hsv; onChange(next: Hsv): void }) {
       onChange(hsv.v < 0.2 ? { h, s: 1, v: 1 } : { ...hsv, h });
       return;
     }
-    const clamp = (value: number) => Math.max(0, Math.min(1, value));
-    const s = clamp((x + y) / (2 * CORNER) + 0.5);
-    const dark = clamp((y - x) / (2 * CORNER) + 0.5);
-    onChange({ h: hsv.h, s, v: 1 - dark });
+    onChange({ h: hsv.h, ...fromDisc(x / DISC, y / DISC) });
   }
 
   const ring = (MIDDLE + INNER) / 2;
-  const dark = 1 - hsv.v;
+  const [x, y] = toDisc(hsv.s, hsv.v);
   return (
     <div
       className="wheel"
@@ -90,7 +87,7 @@ function Wheel({ hsv, onChange }: { hsv: Hsv; onChange(next: Hsv): void }) {
     >
       <canvas ref={canvas} width={SIZE * 2} height={SIZE * 2} />
       <span className="knob" style={{ left: MIDDLE + Math.cos(-hsv.h * DEG) * ring, top: MIDDLE + Math.sin(-hsv.h * DEG) * ring, background: hsvToHex({ h: hsv.h, s: 1, v: 1 }) }} />
-      <span className="knob" style={{ left: MIDDLE + CORNER * (hsv.s - dark), top: MIDDLE - CORNER + CORNER * (hsv.s + dark), background: hsvToHex(hsv) }} />
+      <span className="knob" style={{ left: MIDDLE + x * DISC, top: MIDDLE + y * DISC, background: hsvToHex(hsv) }} />
     </div>
   );
 }
