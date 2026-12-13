@@ -15,7 +15,7 @@ import { TextLayer } from './TextLayer';
 import { useLasso, type Outlet } from './useLasso';
 import { eraser } from '../tools';
 import { tapeWidth } from '../tools/decor';
-import type { DecorItem, Item, Point, PointerTool, ToolSession } from '../tools/types';
+import type { DecorItem, Item, LineStyle, Point, PointerTool, ToolSession } from '../tools/types';
 import { follow, gridText, selectionPoints, type Trail } from './barrel';
 import { DecorMenu } from './DecorMenu';
 
@@ -24,6 +24,7 @@ export interface Brush {
   color: string;
   size: number;
   variant?: string;
+  line?: LineStyle;
   eraserSize: number;
   eraserVariant?: string;
 }
@@ -206,6 +207,7 @@ export function InkSurface({ id, width, height, pad = 0, brush, zoom = 1, finger
         color: brush.color,
         size: tool === eraser ? brush.eraserSize : brush.size,
         variant: tool === eraser ? brush.eraserVariant : brush.variant,
+        line: brush.line,
         simulatePressure,
         preview: (item) => render(liveCanvas.current!, item ? [item] : [], width, pad, night),
         draft: setDraft,

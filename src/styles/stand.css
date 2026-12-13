@@ -213,6 +213,43 @@
   width: 150px;
 }
 
+/* 고르기 창의 굵기: 원 아래 −, 숫자 아래 + */
+.size-slider.steps {
+  align-items: flex-end;
+}
+
+.size-slider.steps input {
+  margin-bottom: 0;
+}
+
+.size-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.size-step output {
+  height: 22px;
+  line-height: 22px;
+  text-align: center;
+}
+
+.tool-popover .size-step button {
+  width: 36px;
+  min-width: 0;
+  height: 36px;
+}
+
+.tool-popover > .line-styles {
+  gap: 4px;
+}
+
+.tool-popover .line-styles button {
+  width: 54px;
+  min-width: 0;
+}
+
 .nib-slider output {
   min-width: 1.5em;
 }

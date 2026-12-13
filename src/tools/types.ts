@@ -5,6 +5,9 @@ import type { Grain } from '../ink/grain';
 
 export type Point = [x: number, y: number, pressure: number];
 
+/** 선 모양. 없으면 기본(고른 굵기의 이어진 선) */
+export type LineStyle = 'taper' | 'dash' | 'dot';
+
 export interface StrokeItem {
   type: 'stroke';
   id: string;
@@ -15,6 +18,7 @@ export interface StrokeItem {
   nib?: NibLevel;
   color: string;
   size: number;
+  line?: LineStyle;
   /** 마우스처럼 필압이 없는 입력 */
   simulatePressure: boolean;
   points: Point[];
@@ -79,6 +83,8 @@ export interface ToolContext {
   size: number;
   /** 도구에서 고른 종류 */
   variant?: string;
+  /** 도구에서 고른 선 모양 */
+  line?: LineStyle;
   simulatePressure: boolean;
   /** 그리는 중인 항목 표시 */
   preview(item: Item | null): void;

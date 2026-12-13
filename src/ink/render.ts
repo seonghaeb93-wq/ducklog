@@ -17,6 +17,8 @@ function moodOf(item: StrokeItem) {
   return grain === 'hb' || grain === 'soft' || grain === 'color' ? strokeMood(seedOf(item.id)) : { scale: 1, rough: 1 };
 }
 
+const lengthOf = (item: StrokeItem) => item.points.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - item.points[i - 1][0], p[1] - item.points[i - 1][1]) : 0), 0);
+
 /** 붓 자국의 테두리 점들 */
 function outlineFor(item: StrokeItem): number[][] {
   const marker = item.tool === 'highlighter';
@@ -24,18 +26,21 @@ function outlineFor(item: StrokeItem): number[][] {
   const fountain = item.tool === 'pen';
   // 마우스로 쓴 것은 필압이 없어 속도로 흉내 낸다.
   const nib = fountain && !item.simulatePressure;
-  const length = item.points.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - item.points[i - 1][0], p[1] - item.points[i - 1][1]) : 0), 0);
+  const length = lengthOf(item);
   // 점이나 아주 짧은 획까지 뾰족하게 만들면 사라진다.
   const taper = nib && length > item.size * 6;
   const level = item.nib ?? 'soft';
   // 짧은 획은 끝이 가늘어지는 길이도 줄인다.
   const tail = Math.min(item.size * 3, length * 0.35);
+  // 끝이 가늘어지는 선: 처음은 둥글고 끝으로 갈수록 뾰족해진다.
+  const fading = item.line === 'taper' && length > item.size * 3;
   const outline = getStroke(nib ? nibPoints(item.points, level) : item.points, {
     size: item.size * (texture?.width ?? 1),
     thinning: marker ? 0 : texture ? 0.4 : 1,
     // 만년필은 nibPoints가 정한 굵기를 그대로 쓴다.
     ...(nib && { easing: (width: number) => width }),
     ...(taper && { start: { taper: item.size * 1.5, cap: true }, end: { taper: tail, cap: true } }),
+    ...(fading && { start: { cap: true }, end: { taper: length * 0.85, cap: true } }),
     smoothing: 0.5,
     // 클수록 선이 펜 끝에서 뒤처진다. 잔떨림은 설정의 손떨림 보정으로 잡는다.
     streamline: 0.1,
@@ -54,14 +59,14 @@ export function meanWidth(item: StrokeItem): number {
     const [nx, ny] = outline[(i + 1) % outline.length];
     area += x * ny - nx * y;
   });
-  const length = item.points.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - item.points[i - 1][0], p[1] - item.points[i - 1][1]) : 0), 0);
+  const length = lengthOf(item);
   return length ? Math.abs(area) / 2 / length : item.size;
 }
 
 /** 보정한 획의 굵기 배율. 거의 같으면 없는 것으로 */
 export function weightFor(item: StrokeItem): number | undefined {
   const base = item.size * (item.tool === 'pencil' ? TEXTURES[item.grain ?? 'hb'].width : 1);
-  const ratio = Math.max(0.35, Math.min(1.4, meanWidth(item) / base));
+  const ratio = Math.max(0.35, Math.min(1.4, meanWidth({ ...item, line: undefined }) / base));
   return Math.abs(ratio - 1) < 0.08 ? undefined : Math.round(ratio * 100) / 100;
 }
 
@@ -120,6 +125,33 @@ function strokeShape(context: CanvasRenderingContext2D, item: StrokeItem, color:
   points.forEach(([x, y], i) => (i ? context.lineTo(x, y) : context.moveTo(x, y)));
   context.stroke();
 }
+
+/** 파선과 점선: 지나간 자리를 따라 고른 굵기로 끊어 긋는다. 필압은 쓰지 않는다 */
+function broken(context: CanvasRenderingContext2D, item: StrokeItem, color: string) {
+  const grain = item.tool === 'pencil' ? (item.grain ?? 'hb') : null;
+  const width = item.size * (grain ? TEXTURES[grain].width : 1) * (item.weight ?? 1);
+  // 아주 가는 펜도 끊긴 것이 보이게 한다.
+  const unit = Math.max(width, 2.5);
+  context.save();
+  context.setLineDash(item.line === 'dash' ? [unit * 2.4, unit * 1.6 + width] : [0.01, unit + width]);
+  if (grain === 'crayon') crayon(context, item, color);
+  else {
+    context.strokeStyle = grain ? grainFill(context, grain, color, item.size, seedOf(item.id)) : color;
+    if (grain === 'water') context.globalAlpha = 0.6;
+    context.lineWidth = width;
+    context.lineCap = 'round';
+    context.lineJoin = 'round';
+    context.beginPath();
+    const [first] = item.points;
+    // 톡 찍기만 해도 점이 남게 한다.
+    const points: Point[] = item.points.length > 1 ? item.points : [first, [first[0] + 0.1, first[1], first[2]]];
+    points.forEach(([x, y], i) => (i ? context.lineTo(x, y) : context.moveTo(x, y)));
+    context.stroke();
+  }
+  context.restore();
+}
+
+const isBroken = (item: StrokeItem) => item.line === 'dash' || item.line === 'dot';
 
 /** 연필 도형은 곧은 선도 손그림처럼 살짝 자글거리게 한다 */
 function roughen(points: Point[], rough: number, seed: number): Point[] {
@@ -188,8 +220,18 @@ function crayon(context: CanvasRenderingContext2D, item: StrokeItem, color: stri
     const pattern = context.createPattern(crayonTile(color, edge), 'repeat');
     // 획마다, 겹마다 다른 자리의 결을 쓴다.
     pattern?.setTransform(new DOMMatrix().translate(noise(seed, edge ? 3 : 5) * 128, noise(seed, edge ? 7 : 9) * 128).rotate((seed % 4) * 90).scale(CRAYON_DOT));
+    const thickness = width * (edge ? 1.18 : 0.92);
+    if (item.line === 'taper' && !item.shape) {
+      // 굵기가 변하는 선은 테두리를 만들어 그 안을 칠한다.
+      const outline = getStroke(item.points, { size: thickness, thinning: 0, start: { cap: true }, end: { taper: lengthOf(item) * 0.85, cap: true }, last: true });
+      context.fillStyle = pattern ?? color;
+      context.beginPath();
+      outline.forEach(([x, y], i) => (i ? context.lineTo(x, y) : context.moveTo(x, y)));
+      context.fill();
+      continue;
+    }
     context.strokeStyle = pattern ?? color;
-    context.lineWidth = width * (edge ? 1.18 : 0.92);
+    context.lineWidth = thickness;
     context.stroke(path);
   }
   context.restore();
@@ -363,7 +405,7 @@ export function render(canvas: HTMLCanvasElement, items: Item[], logicalWidth: n
   context.setTransform(scale, 0, 0, scale, pad * scale, 0);
 
   /** 지금까지 칠한 수채화 */
-  const laid: StrokeItem[] = added ? last!.items.filter((item): item is StrokeItem => item.type === 'stroke' && item.tool === 'pencil' && item.grain === 'water') : [];
+  const laid: StrokeItem[] = added ? last!.items.filter((item): item is StrokeItem => item.type === 'stroke' && item.tool === 'pencil' && item.grain === 'water' && !isBroken(item)) : [];
   // 형광펜을 먼저 칠해 글씨가 위에 오게 한다.
   for (const highlight of [true, false]) {
     context.globalAlpha = highlight ? 0.4 : 1;
@@ -371,6 +413,10 @@ export function render(canvas: HTMLCanvasElement, items: Item[], logicalWidth: n
       if (item.type !== 'stroke' || (item.tool === 'highlighter') !== highlight) continue;
       context.globalAlpha = highlight ? 0.4 : 1;
       const color = inkFor(item.color, night);
+      if (isBroken(item)) {
+        broken(context, item, color);
+        continue;
+      }
       if (item.tool === 'pencil' && item.grain === 'water') {
         // 겹친 다른 색 물감이 있으면 그 위에서는 가장자리가 번지게 올린다.
         const box = washBox(item);

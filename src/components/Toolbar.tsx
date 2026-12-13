@@ -1,8 +1,8 @@
-import { ChevronLeft, ChevronRight, PenTool, Pencil } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Minus, PenTool, Pencil, Plus } from 'lucide-react';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { tools } from '../tools';
 import { levelOf, sizeAt } from '../tools/sizes';
-import type { AppActions, PointerTool } from '../tools/types';
+import type { AppActions, LineStyle, PointerTool } from '../tools/types';
 import { ColorPicker } from './ColorPicker';
 import { Palette } from './Palette';
 import { WriterIcon } from './WriterIcon';
@@ -12,6 +12,14 @@ import { pencil } from '../tools/pencil';
 import { highlighter } from '../tools/highlighter';
 
 const FOLDED = 'diary.toolbarFolded';
+
+/** 고를 수 있는 선 모양과 단추에 그리는 견본 */
+const LINES: { id?: LineStyle; label: string; dash?: string; shape?: string }[] = [
+  { label: '기본 선' },
+  { id: 'taper', label: '끝이 가는 선', shape: 'M7 3.5C3 3.5 3 8.5 7 8.5L37 6.4V5.6Z' },
+  { id: 'dash', label: '파선', dash: '6 10' },
+  { id: 'dot', label: '점선', dash: '0.1 6' },
+];
 
 interface Props {
   app: AppActions;
@@ -26,11 +34,13 @@ interface Props {
   onTool(tool: PointerTool): void;
   onColor(color: string): void;
   onSize(size: number): void;
+  line?: LineStyle;
+  onLine(line?: LineStyle): void;
   /** 굵기 밀대의 손잡이 그림. 빈 값이면 동그라미 */
   knob: string;
 }
 
-export function Toolbar({ app, current, color, size, palette, variant, onVariant, onPick, onTool, onColor, onSize, knob }: Props) {
+export function Toolbar({ app, current, color, size, palette, variant, onVariant, onPick, onTool, onColor, onSize, line, onLine, knob }: Props) {
   // 만년필은 따로 두지 않고 필기도구 창에서 연필들과 함께 고른다.
   const shown = tools.filter((tool) => tool !== pen && !(tool.kind === 'action' && tool.hidden?.(app)));
   const writing = current === pen || current === pencil;
@@ -134,11 +144,12 @@ export function Toolbar({ app, current, color, size, palette, variant, onVariant
   const level = levelOf(size, current.sizes);
   // 점의 크기는 눈금을 따라 자란다.
   const dot = 3 + level * 0.17;
-  const sizes = (
-    <label className="size-slider">
-      <span className="size-dot">
-        <span className="dot" style={{ width: dot, height: dot }} />
-      </span>
+  const sizeDot = (
+    <span className="size-dot">
+      <span className="dot" style={{ width: dot, height: dot }} />
+    </span>
+  );
+  const slider = (
       <input
         type="range"
         aria-label="굵기"
@@ -149,8 +160,41 @@ export function Toolbar({ app, current, color, size, palette, variant, onVariant
         value={level}
         onChange={(event) => onSize(sizeAt(Number(event.target.value), current.sizes))}
       />
+  );
+  const sizes = ownSize ? (
+    // 고르기 창에서는 원 아래의 −, 숫자 아래의 +로 한 눈금씩 맞춘다.
+    <div className="size-slider steps">
+      <span className="size-step">
+        {sizeDot}
+        <button aria-label="굵기 줄이기" disabled={level <= 0} onClick={() => onSize(sizeAt(level - 1, current.sizes))}>
+          <Minus size={16} aria-hidden />
+        </button>
+      </span>
+      {slider}
+      <span className="size-step">
+        <output>{level}</output>
+        <button aria-label="굵기 늘리기" disabled={level >= 100} onClick={() => onSize(sizeAt(level + 1, current.sizes))}>
+          <Plus size={16} aria-hidden />
+        </button>
+      </span>
+    </div>
+  ) : (
+    <label className="size-slider">
+      {sizeDot}
+      {slider}
       <output>{level}</output>
     </label>
+  );
+  const lines = (
+    <div className="line-styles">
+      {LINES.map((option) => (
+        <button key={option.label} title={option.label} aria-label={option.label} aria-pressed={option.id === line} onClick={() => onLine(option.id)}>
+          <svg width="40" height="12" viewBox="0 0 40 12" aria-hidden>
+            {option.shape ? <path d={option.shape} fill="currentColor" /> : <line x1="5" y1="6" x2="35" y2="6" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeDasharray={option.dash} />}
+          </svg>
+        </button>
+      ))}
+    </div>
   );
 
   if (folded)
@@ -212,6 +256,7 @@ export function Toolbar({ app, current, color, size, palette, variant, onVariant
         <div ref={popup} className="tool-popover" role="dialog" aria-label={writing ? '필기도구' : current.label} style={menu}>
           {writing ? writers : current === brush ? paints : variants && <div>{variants}</div>}
           {(ownSize || current.popover === 'all') && <div>{sizes}</div>}
+          {ownSize && lines}
         </div>
       )}
     </>

@@ -41,7 +41,7 @@ import { sheetTheme, themeFor } from './themes';
 import { eraser, pencil, pointerTools, sticker, tape } from './tools';
 import { lasso } from './tools/lasso';
 import { brush as brushTool } from './tools/brush';
-import type { AppActions, PointerTool } from './tools/types';
+import type { AppActions, LineStyle, PointerTool } from './tools/types';
 
 const PenDebug = lazy(() => import('./components/PenDebug').then((module) => ({ default: module.PenDebug })));
 const holidays = holidaysFor(config.country, config.year);
@@ -57,6 +57,8 @@ interface ToolSetting {
   variant?: string;
   /** 펜 종류마다 따로 고른 굵기 */
   sizes?: Record<string, number>;
+  /** 펜 종류마다 따로 고른 선 모양 */
+  lines?: Record<string, LineStyle | undefined>;
 }
 
 const toolDefaults: Record<string, ToolSetting> = Object.fromEntries(
@@ -291,12 +293,14 @@ export function App() {
     tool,
     ...settings[tool.id],
     size: settings[tool.id].sizes?.[sizeKey] ?? settings[tool.id].size,
+    line: settings[tool.id].lines?.[sizeKey],
     eraserSize: settings[eraser.id].size,
     eraserVariant: settings[eraser.id].variant,
   };
 
   const set = ({ size, ...change }: Partial<{ color: string; size: number; variant: string }>) =>
     setSettings((all) => ({ ...all, [tool.id]: { ...all[tool.id], ...change, ...(size !== undefined && { sizes: { ...all[tool.id].sizes, [sizeKey]: size } }) } }));
+  const setLine = (line?: LineStyle) => setSettings((all) => ({ ...all, [tool.id]: { ...all[tool.id], lines: { ...all[tool.id].lines, [sizeKey]: line } } }));
   const choose = (next: PointerTool) => {
     if (!next.anyPointer) lastWritingTool.current = next;
     if (next === lasso && tool !== lasso) beforeLasso.current = tool.anyPointer ? lastWritingTool.current : tool;
@@ -381,6 +385,8 @@ export function App() {
       onTool={choose}
       onColor={(color) => set({ color })}
       onSize={(size) => set({ size })}
+      line={brush.line}
+      onLine={setLine}
       knob={knobPicture(look.knob)}
     />
   );
