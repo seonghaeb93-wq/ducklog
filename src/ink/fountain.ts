@@ -1,4 +1,4 @@
-// 만년필 획: 펜촉이 비스듬한 납작한 모양이라 긋는 방향에 따라 굵기가 달라지고,
+// 만년필 획: 둥근 펜촉이라 굵기는 대체로 고르고 끝이 동그랗다. 내려긋는 획만 조금 굵고,
 // 누를수록 펜촉이 벌어져 굵어진다.
 import type { Point } from '../tools/types';
 
@@ -7,8 +7,8 @@ const NIB = (-35 * Math.PI) / 180;
 /** 방향을 읽을 때 앞뒤로 보는 거리. 짧으면 손떨림에 굵기가 출렁인다. */
 const REACH = 6;
 
-/** 방향(라디안)에 따른 굵기 배수. 날을 따라 그으면 가장 가늘고, 날을 가로지르면 가장 굵다. */
-export const nibWidth = (direction: number) => 0.3 + 0.85 * Math.abs(Math.sin(direction - NIB));
+/** 방향(라디안)에 따른 굵기 배수. 날을 따라 그으면 조금 가늘고, 날을 가로지르면 조금 굵다. */
+export const nibWidth = (direction: number) => 0.75 + 0.4 * Math.abs(Math.sin(direction - NIB));
 
 export type NibLevel = 'soft' | 'medium' | 'brush';
 

@@ -73,6 +73,31 @@ export function paperAlpha(x: number, y: number): number {
 
 const tiles = new Map<string, HTMLCanvasElement>();
 
+/** 만년필 잉크의 농담: 넓게 번지는 진하고 옅은 자리. 가장 진한 곳이 고른 색 그대로다 */
+export function inkFill(context: CanvasRenderingContext2D, color: string, seed: number): CanvasPattern | string {
+  const key = `ink ${color}`;
+  let canvas = tiles.get(key);
+  if (!canvas) {
+    canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 128;
+    const paint = canvas.getContext('2d')!;
+    paint.fillStyle = color;
+    for (let y = 0; y < 128; y++) {
+      for (let x = 0; x < 128; x++) {
+        const pool = (tooth(x, y, 32) * 0.85 + tooth(x + 29, y + 53, 8) * 0.15 - 0.5) * 1.8 + 0.5;
+        paint.globalAlpha = 0.8 + 0.2 * Math.max(0, Math.min(1, pool));
+        paint.fillRect(x, y, 1, 1);
+      }
+    }
+    tiles.set(key, canvas);
+  }
+  const pattern = context.createPattern(canvas, 'repeat');
+  if (!pattern) return color;
+  // 획마다 다른 자리의 얼룩을 쓴다.
+  pattern.setTransform(new DOMMatrix().translate(noise(seed, 3) * 128, noise(seed, 9) * 128));
+  return pattern;
+}
+
 function tile(grain: Grain, color: string): HTMLCanvasElement {
   const key = `${grain} ${color}`;
   let canvas = tiles.get(key);

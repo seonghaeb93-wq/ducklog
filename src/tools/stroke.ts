@@ -36,7 +36,8 @@ export function strokeSession(tool: StrokeItem['tool'], context: ToolContext, st
             document.dispatchEvent(new CustomEvent('diary:shape', { detail }));
             if (!shape) return;
             // 점을 바꾸기 전에, 손으로 쓴 굵기를 재어 둔다.
-            const weight = weightFor(stroke);
+            // 파선·점선은 긋는 동안에도 필압을 쓰지 않으므로 보정해도 고른 굵기 그대로다.
+            const weight = stroke.line === 'dash' || stroke.line === 'dot' ? undefined : weightFor(stroke);
             stroke.points = shape;
             stroke.shape = true;
             if (weight) stroke.weight = weight;

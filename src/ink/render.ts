@@ -3,7 +3,7 @@ import type { Item, Point, StrokeItem } from '../tools/types';
 import { nibPoints } from './fountain';
 import { inkFor } from './night';
 import { appended, sameStrokes } from './redraw';
-import { TEXTURES, fineness, grainFill, noise, seedOf, strokeMood } from './grain';
+import { TEXTURES, fineness, grainFill, inkFill, noise, seedOf, strokeMood } from './grain';
 import { LAYER_ALPHA, washLayers } from './wash';
 import { CRAYON_DOT, crayonTile } from './crayon';
 
@@ -27,11 +27,7 @@ function outlineFor(item: StrokeItem): number[][] {
   // 마우스로 쓴 것은 필압이 없어 속도로 흉내 낸다.
   const nib = fountain && !item.simulatePressure;
   const length = lengthOf(item);
-  // 점이나 아주 짧은 획까지 뾰족하게 만들면 사라진다.
-  const taper = nib && length > item.size * 6;
   const level = item.nib ?? 'soft';
-  // 짧은 획은 끝이 가늘어지는 길이도 줄인다.
-  const tail = Math.min(item.size * 3, length * 0.35);
   // 끝이 가늘어지는 선: 처음은 둥글고 끝으로 갈수록 뾰족해진다.
   const fading = item.line === 'taper' && length > item.size * 3;
   const outline = getStroke(nib ? nibPoints(item.points, level) : item.points, {
@@ -39,7 +35,6 @@ function outlineFor(item: StrokeItem): number[][] {
     thinning: marker ? 0 : texture ? 0.4 : 1,
     // 만년필은 nibPoints가 정한 굵기를 그대로 쓴다.
     ...(nib && { easing: (width: number) => width }),
-    ...(taper && { start: { taper: item.size * 1.5, cap: true }, end: { taper: tail, cap: true } }),
     ...(fading && { start: { cap: true }, end: { taper: length * 0.85, cap: true } }),
     smoothing: 0.5,
     // 클수록 선이 펜 끝에서 뒤처진다. 잔떨림은 설정의 손떨림 보정으로 잡는다.
@@ -75,7 +70,7 @@ function washFor(item: StrokeItem): Path2D[] {
   if (cached) return cached;
   // 곧게 보정한 도형은 선을 따라, 아니면 붓 자국 테두리를 따라 번진다.
   const width = item.size * TEXTURES.water.width * (item.shape ? (item.weight ?? 1) : 1);
-  const outline = item.shape ? getStroke(item.points, { size: width, thinning: 0, last: true }) : outlineFor(item);
+  const outline = !item.shape ? outlineFor(item) : item.line === 'taper' ? taperOutline(item, width) : getStroke(item.points, { size: width, thinning: 0, last: true });
   const layers = washLayers(outline, width).map((ring) => {
     const path = new Path2D();
     ring.forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y)));
@@ -112,6 +107,19 @@ function pathFor(item: StrokeItem): Path2D {
   return path;
 }
 
+/** 끝이 가는 선의 테두리. 보정한 도형은 꼭짓점뿐이라 사이를 채워야 모서리가 남는다 */
+function taperOutline(item: StrokeItem, width: number) {
+  const points = item.shape ? roughen(item.points, 0, 0) : item.points;
+  return getStroke(points, { size: width, thinning: 0, streamline: 0.1, start: { cap: true }, end: { taper: lengthOf(item) * 0.85, cap: true }, last: true });
+}
+
+/** 굵기가 변하는 선은 테두리를 만들어 그 안을 칠한다 */
+function fillTaper(context: CanvasRenderingContext2D, item: StrokeItem, width: number) {
+  context.beginPath();
+  taperOutline(item, width).forEach(([x, y], i) => (i ? context.lineTo(x, y) : context.moveTo(x, y)));
+  context.fill();
+}
+
 /** 보정한 도형은 모서리가 뭉개지지 않게 곧은 선으로 긋는다 */
 function strokeShape(context: CanvasRenderingContext2D, item: StrokeItem, color: string) {
   const grain = item.tool === 'pencil' ? (item.grain ?? 'hb') : null;
@@ -120,6 +128,11 @@ function strokeShape(context: CanvasRenderingContext2D, item: StrokeItem, color:
   context.lineWidth = item.size * (grain ? TEXTURES[grain].width : 1) * (item.weight ?? 1);
   context.lineCap = 'round';
   context.lineJoin = 'round';
+  if (item.line === 'taper') {
+    context.fillStyle = context.strokeStyle;
+    fillTaper(context, item, context.lineWidth);
+    return;
+  }
   context.beginPath();
   const points = grain ? roughen(item.points, TEXTURES[grain].rough * fineness(item.size) * mood.rough, seedOf(item.id)) : item.points;
   points.forEach(([x, y], i) => (i ? context.lineTo(x, y) : context.moveTo(x, y)));
@@ -129,7 +142,7 @@ function strokeShape(context: CanvasRenderingContext2D, item: StrokeItem, color:
 /** 파선과 점선: 지나간 자리를 따라 고른 굵기로 끊어 긋는다. 필압은 쓰지 않는다 */
 function broken(context: CanvasRenderingContext2D, item: StrokeItem, color: string) {
   const grain = item.tool === 'pencil' ? (item.grain ?? 'hb') : null;
-  const width = item.size * (grain ? TEXTURES[grain].width : 1) * (item.weight ?? 1);
+  const width = item.size * (grain ? TEXTURES[grain].width : 1);
   // 아주 가는 펜도 끊긴 것이 보이게 한다.
   const unit = Math.max(width, 2.5);
   context.save();
@@ -152,6 +165,48 @@ function broken(context: CanvasRenderingContext2D, item: StrokeItem, color: stri
 }
 
 const isBroken = (item: StrokeItem) => item.line === 'dash' || item.line === 'dot';
+
+/** 잉크가 고이는 자리: 처음과 끝, 그리고 펜이 머뭇거리거나 꺾인 곳 */
+function pooling(points: Point[]): { at: Point; wet: number }[] {
+  const [first] = points;
+  const last = points[points.length - 1];
+  const pools = [{ at: first, wet: 0.6 }];
+  const reach = 4;
+  let since = 0;
+  for (let i = reach; i < points.length - reach; i++) {
+    since += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
+    const [a, p, b] = [points[i - reach], points[i], points[i + reach]];
+    const [ux, uy, vx, vy] = [p[0] - a[0], p[1] - a[1], b[0] - p[0], b[1] - p[1]];
+    const long = Math.hypot(ux, uy) * Math.hypot(vx, vy);
+    // 70도 넘게 꺾이면 고인다. 한 자리에 거듭 쌓이지 않게 간격을 둔다.
+    if (long && (ux * vx + uy * vy) / long < 0.35 && since > 8) {
+      pools.push({ at: p, wet: 0.4 });
+      since = 0;
+    }
+  }
+  if (points.length > 1) pools.push({ at: last, wet: 1 });
+  return pools;
+}
+
+/** 만년필: 농담이 있는 잉크로 칠하고, 고인 자리를 더 진하게 올린다 */
+function fountainInk(context: CanvasRenderingContext2D, item: StrokeItem, color: string) {
+  const path = pathFor(item);
+  context.save();
+  context.fillStyle = inkFill(context, color, seedOf(item.id));
+  context.fill(path);
+  context.clip(path);
+  context.fillStyle = color;
+  for (const { at, wet } of pooling(item.points)) {
+    // 겹쳐 칠해 가운데가 진하고 둘레는 옅게
+    for (const reach of [1.5, 1, 0.6]) {
+      context.globalAlpha = 0.42 * wet;
+      context.beginPath();
+      context.arc(at[0], at[1], item.size * reach, 0, Math.PI * 2);
+      context.fill();
+    }
+  }
+  context.restore();
+}
 
 /** 연필 도형은 곧은 선도 손그림처럼 살짝 자글거리게 한다 */
 function roughen(points: Point[], rough: number, seed: number): Point[] {
@@ -203,7 +258,7 @@ const crayons = new WeakMap<StrokeItem, Path2D>();
 
 /** 크레파스: 가장자리에 알갱이를 흩뿌리고, 그 안을 결 있는 진한 색으로 채운다 */
 function crayon(context: CanvasRenderingContext2D, item: StrokeItem, color: string) {
-  const width = item.size * TEXTURES.crayon.width * (item.shape ? (item.weight ?? 1) : 1);
+  const width = item.size * TEXTURES.crayon.width * (item.shape && !isBroken(item) ? (item.weight ?? 1) : 1);
   const seed = seedOf(item.id);
   let path = crayons.get(item);
   if (!path) {
@@ -221,13 +276,9 @@ function crayon(context: CanvasRenderingContext2D, item: StrokeItem, color: stri
     // 획마다, 겹마다 다른 자리의 결을 쓴다.
     pattern?.setTransform(new DOMMatrix().translate(noise(seed, edge ? 3 : 5) * 128, noise(seed, edge ? 7 : 9) * 128).rotate((seed % 4) * 90).scale(CRAYON_DOT));
     const thickness = width * (edge ? 1.18 : 0.92);
-    if (item.line === 'taper' && !item.shape) {
-      // 굵기가 변하는 선은 테두리를 만들어 그 안을 칠한다.
-      const outline = getStroke(item.points, { size: thickness, thinning: 0, start: { cap: true }, end: { taper: lengthOf(item) * 0.85, cap: true }, last: true });
+    if (item.line === 'taper') {
       context.fillStyle = pattern ?? color;
-      context.beginPath();
-      outline.forEach(([x, y], i) => (i ? context.lineTo(x, y) : context.moveTo(x, y)));
-      context.fill();
+      fillTaper(context, item, thickness);
       continue;
     }
     context.strokeStyle = pattern ?? color;
@@ -438,6 +489,10 @@ export function render(canvas: HTMLCanvasElement, items: Item[], logicalWidth: n
       }
       if (item.shape) {
         strokeShape(context, item, color);
+        continue;
+      }
+      if (item.tool === 'pen') {
+        fountainInk(context, item, color);
         continue;
       }
       context.fillStyle = item.tool === 'pencil' ? grainFill(context, item.grain ?? 'hb', color, item.size, seedOf(item.id)) : color;

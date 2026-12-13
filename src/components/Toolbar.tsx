@@ -162,21 +162,17 @@ export function Toolbar({ app, current, color, size, palette, variant, onVariant
       />
   );
   const sizes = ownSize ? (
-    // 고르기 창에서는 원 아래의 −, 숫자 아래의 +로 한 눈금씩 맞춘다.
+    // 고르기 창에서는 −, +로 한 눈금씩도 맞춘다.
     <div className="size-slider steps">
-      <span className="size-step">
-        {sizeDot}
-        <button aria-label="굵기 줄이기" disabled={level <= 0} onClick={() => onSize(sizeAt(level - 1, current.sizes))}>
-          <Minus size={16} aria-hidden />
-        </button>
-      </span>
+      {sizeDot}
+      <button aria-label="굵기 줄이기" disabled={level <= 0} onClick={() => onSize(sizeAt(level - 1, current.sizes))}>
+        <Minus size={16} aria-hidden />
+      </button>
       {slider}
-      <span className="size-step">
-        <output>{level}</output>
-        <button aria-label="굵기 늘리기" disabled={level >= 100} onClick={() => onSize(sizeAt(level + 1, current.sizes))}>
-          <Plus size={16} aria-hidden />
-        </button>
-      </span>
+      <button aria-label="굵기 늘리기" disabled={level >= 100} onClick={() => onSize(sizeAt(level + 1, current.sizes))}>
+        <Plus size={16} aria-hidden />
+      </button>
+      <output>{level}</output>
     </div>
   ) : (
     <label className="size-slider">
