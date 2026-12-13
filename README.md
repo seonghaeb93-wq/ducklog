@@ -1,6 +1,6 @@
-# DUCKLOG — 손글씨 다이어리
+# DUCKLOG
 
-## 📱 [안드로이드 앱 내려받기](https://seonghaeb93-wq.github.io/diary/DUCKLOG.apk) · [웹에서 바로 쓰기](https://seonghaeb93-wq.github.io/diary/)
+## 📱 [안드로이드 앱 내려받기](https://seonghaeb93-wq.github.io/ducklog/DUCKLOG.apk) · [웹에서 바로 쓰기](https://seonghaeb93-wq.github.io/ducklog/)
 
 - 링크는 늘 **최신 버전**입니다. 갤럭시탭·휴대폰에서 눌러 받은 파일을 열면 설치됩니다. 처음에는 "출처를 알 수 없는 앱" 설치를 허용해야 합니다.
 - 업데이트는 **덮어 설치**하면 됩니다. 앱을 지우지 않으면 필기는 그대로입니다.
