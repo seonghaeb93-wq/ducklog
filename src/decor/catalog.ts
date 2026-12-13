@@ -156,13 +156,13 @@ const ARRANGED: Record<string, string> = {
   '클립·리본':
     'c-safety c-clip k2-safety c-wax c-wax2 k2-clip-p k2-clip-g k2-clip-y j-paperclip k2-pin-r k2-btn-r c-button k2-btn-y k2-btn-b k2-pin-b k2-bind-p k2-bind-b k2-bind-k c-bulldog k2-twine k2-bow-g k2-bow-y k2-bow-k k2-bow-i c-bow',
   메모지:
-    'u-line-pink u-grid-pink u-line-sky u-grid-sky m-check u-line-mint u-grid-mint u-line-lemon u-grid-lemon m-ring u-line-lilac u-grid-lilac u-berry m-apple u-lemon m-tag m-torn m-cloud u-star u-heart u-bear u-cat u-house u-talk u-flower',
+    'u-line-pink u-grid-pink u-line-sky u-grid-sky m-check u-line-mint u-grid-mint u-line-lemon u-grid-lemon m-ring u-line-lilac u-grid-lilac u-berry m-apple u-lemon m-tag m-torn m-cloud u-star u-heart u-bear u-cat u-house u-talk u-blank',
   계획: 'k-money k-goal k-wish k-week k-trip k-sleep k-meal k-l-todo k-photo',
 };
 /** 도장은 이름 순서로 */
 const STAMPS = ['참 잘함', '완료', '약속', '칭찬해', 'OK', '최고', '통과', '확인', '노력상', '100점', '화이팅', '비밀', 'NO', '하트 도장', '발바닥 도장', '고마워', '신나', '휴식', '입금', '구매', '청소', '산책', '물 마심', '일찍 잠', 'YES'];
 /** 스티커북에서 뺀 그림. 이미 붙인 것은 보여야 한다. */
-const REMOVED = new Set(['m-grid', 'm-line', 'c-pin']);
+const REMOVED = new Set(['m-grid', 'm-line', 'c-pin', 'u-flower']);
 
 const drawn = (page: ArtPage): ArtPage => {
   const all = [...page.arts, ...(EXTRA[page.title] ?? []), ...(page.title === '클립·리본' ? [skyClip] : [])].filter((art) => !REMOVED.has(art.id));
@@ -177,5 +177,5 @@ const vintagePage = sources.find((page) => page.title === '빈티지')!;
 /** 장마다 25개(계획 9개). 트래커 자리는 티켓이 대신한다. 빈티지는 티켓의 왼쪽 장, 식물은 티켓 다음 장, 메모지는 계획 바로 앞이다. */
 export const ALL_PAGES: ArtPage[] = [...sources.filter((page) => page !== memoPaper && page !== vintagePage).map(drawn), drawn(vintagePage), TICKETS, PLANTS, TREES, drawn(memoPaper), drawn(plans)];
 
-const removed = [...sources.flatMap((page) => page.arts)].filter((art) => REMOVED.has(art.id));
+const removed = [...sources.flatMap((page) => page.arts), ...Object.values(EXTRA).flat()].filter((art) => REMOVED.has(art!.id)) as Art[];
 export const ART = new Map([...ALL_PAGES.flatMap((page) => page.arts), ...LOGO.arts, ...trackers.arts, ...RETIRED, ...removed].map((art) => [art.id, art]));

@@ -36,6 +36,8 @@ describe('스티커 목록', () => {
     expect(names('클립·리본').at(-1)).toBe('갈색 리본');
     expect(names('클립·리본')[8]).toBe('서류 클립');
     expect(names('메모지').slice(0, 5)).toEqual(['분홍 줄 메모', '분홍 모눈 메모', '하늘 줄 메모', '하늘 모눈 메모', '체크리스트']);
+    expect(names('메모지').at(-1)).toBe('흰 메모지');
+    expect(ART.has('u-flower')).toBe(true);
     expect(names('계획').slice(-2)).toEqual(['오늘 할 일', '네 컷 칸']);
     expect(['m-grid', 'm-line', 'c-pin'].every((id) => ART.has(id))).toBe(true);
     expect(ART.has('k-habit') && !counts['트래커']).toBe(true);

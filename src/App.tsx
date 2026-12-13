@@ -381,8 +381,8 @@ export function App() {
         </a>
       ))}
       {look.memo && (
-        <a href={leafHash(config.year, MONTH_END + 1)} aria-current={memo ? 'page' : undefined}>
-          메모
+        <a href={leafHash(config.year, MONTH_END + 1)} aria-label="메모" aria-current={memo ? 'page' : undefined}>
+          M
         </a>
       )}
     </nav>

@@ -211,6 +211,18 @@ const memos = (
   ] as const
 ).flatMap(([id, name, paper, rule]) => [sheetMemo(`u-line-${id}`, `${name} 줄 메모`, paper, line(rules, rule, 0.9)), sheetMemo(`u-grid-${id}`, `${name} 모눈 메모`, paper, line(squares, rule, 0.5))]);
 
+/** 아무것도 없는 흰 메모지. 흰 종이 위에서도 보이게 아래쪽에 옅은 그림자를 겹쳐 둔다 */
+const blankMemo: Art = {
+  ...a('u-blank', '흰 메모지', [
+    { ...fill(box(16, 13, 76, 86, 3), '#000000'), opacity: 0.05 },
+    { ...fill(box(15, 11.5, 76, 86, 3), '#000000'), opacity: 0.07 },
+    { ...fill(box(13.5, 10, 76, 86, 3), '#000000'), opacity: 0.09 },
+    fill(box(12, 8, 76, 86, 3), '#ffffff'),
+    line(box(12, 8, 76, 86, 3), '#e3e0d9', 0.6),
+  ]),
+  scale: 2.4,
+};
+
 /** 모양 메모지. 가운데 밝은 곳에 글을 쓴다. */
 const shaped = (id: string, name: string, shapes: Shape[]): Art => ({ ...a(id, name, shapes), scale: 2.4 });
 const PAPER = '#fffaf0';
@@ -423,7 +435,7 @@ export const EXTRA: Record<string, Art[]> = {
   상태: tags,
   동물: critters,
   일상: daily,
-  메모지: [...memos, ...shapedMemos],
+  메모지: [...memos, ...shapedMemos, blankMemo],
   도장: stamps,
   낙서: doodles,
   문구: supplies,
