@@ -9,7 +9,8 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         // npm run apk가 커밋 수를 넘긴다. 클수록 새 버전이다.
         versionCode((project.findProperty('buildNumber') ?: '1').toString().toInteger())
-        versionName "1.0.${project.findProperty('buildNumber') ?: '0'}"
+        // 사용자가 정한 버전. 업데이트 순서는 versionCode(커밋 수)로 가린다.
+        versionName "1.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
