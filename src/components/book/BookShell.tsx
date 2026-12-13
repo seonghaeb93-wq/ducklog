@@ -1,6 +1,6 @@
-// 8공 책의 겉틀: 작은 아이콘, 닫힌 책, 펼친 책, 넘기는 단추, 인덱스. 안쪽 장은 page()가 그린다.
+// 고리 책의 겉틀: 작은 아이콘, 닫힌 책, 펼친 책, 넘기는 단추, 인덱스. 안쪽 장은 page()가 그린다.
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2, X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { CoverFill } from '../../covers';
 import type { Prefs, Spot } from '../../store/backupFormat';
 import { Floating } from '../Floating';
@@ -11,10 +11,14 @@ import { RoundWord } from '../RoundWord';
 import { Tabs } from './Tabs';
 import { FLICK, type BookState } from './useBook';
 
-export const Rings = () => (
+/** 6공은 세 개씩 두 묶음, 8공은 고르게 */
+export const Rings = ({ count = 8 }: { count?: 6 | 8 }) => (
   <div className="rings" aria-hidden>
-    {Array.from({ length: 8 }, (_, i) => (
-      <span key={i} />
+    {Array.from({ length: count }, (_, i) => (
+      <Fragment key={i}>
+        {count === 6 && i === 3 && <i />}
+        <span />
+      </Fragment>
     ))}
   </div>
 );
@@ -32,6 +36,10 @@ interface Props {
   name: string;
   /** 표지에 적는 영문 */
   word: string;
+  /** 그 밑에 작게 적는 영문 */
+  sub?: string;
+  /** 고리 수 */
+  rings?: 6 | 8;
   cover: string;
   spot: Spot | null;
   onMove(spot: Spot): void;
@@ -58,16 +66,17 @@ interface Props {
 /** 도구 모음 아래로 책의 ✕·작게 단추(책 위 30px)가 다 보이는 높이 */
 const BUTTONS = 90;
 
-export function BookShell({ name, word, cover, spot, onMove, marks, onMarks, book, shell, extra, fallback = { x: 0.003, y: 0.095 }, page, menuRows, pinch, dock, children }: Props) {
+export function BookShell({ name, word, sub, rings, cover, spot, onMove, marks, onMarks, book, shell, extra, fallback = { x: 0.003, y: 0.095 }, page, menuRows, pinch, dock, children }: Props) {
   const { view, setView, open, shown, spreads, body, paper, shutCover, pressed, flicked, openBook, turnTo, swipe, openAt, goTo } = shell;
   const front = (
     <>
       <svg viewBox="0 0 200 260" aria-hidden>
         <CoverFill cover={cover} width={200} height={260} />
-        <rect x={56} y={38} width={104} height={36} rx={14} fill="#fffdf8" />
-        <RoundWord text={word} x={108} y={49} height={14} color="#6b6056" />
+        <rect x={56} y={38} width={104} height={sub ? 42 : 36} rx={14} fill="#fffdf8" />
+        <RoundWord text={word} x={108} y={sub ? 46 : 49} height={sub ? 13 : 14} color="#6b6056" />
+        {sub && <RoundWord text={sub} x={108} y={66} height={8} color="#6b6056" />}
       </svg>
-      <Rings />
+      <Rings count={rings} />
     </>
   );
   const close = (
@@ -137,7 +146,7 @@ export function BookShell({ name, word, cover, spot, onMove, marks, onMarks, boo
             </svg>
             <div className="binder-paper" ref={paper} onPointerDown={swipe}>
               {page(shown * 2)}
-              <Rings />
+              <Rings count={rings} />
               {page(shown * 2 + 1)}
             </div>
             <button className="turn prev" aria-label="이전 장" disabled={shown === 0} onClick={() => turnTo(shown - 1)}>

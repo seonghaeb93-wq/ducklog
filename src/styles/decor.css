@@ -229,6 +229,11 @@ main.rack-left .stage {
   box-shadow: 0 1px 2px #0006;
 }
 
+/* 6공: 위 세 개와 아래 세 개 사이를 띄운다 */
+.rings i {
+  flex: 0 0 16%;
+}
+
 .binder-cover .rings {
   position: absolute;
   inset: 4px auto 4px -6px;

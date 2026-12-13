@@ -1,4 +1,4 @@
-// 교환일기: 둘이서 번갈아 한 장씩 쓰는 8공 노트. 파일로 주고받는다.
+// 교환일기: 둘이서 번갈아 한 장씩 쓰는 6공 다이어리. 파일로 주고받는다.
 import { pickFile } from '../store/files';
 import { createPortal } from 'react-dom';
 import { Bookmark, CalendarDays, Ellipsis, FileDown, ImagePlus, Pencil, PenLine, Save, Send, Trash2 } from 'lucide-react';
@@ -608,7 +608,7 @@ export function ExchangeBook({ onRemove, slot, name: title, spot, onMove, cover,
   const editing = book?.pages.find((one) => canEdit(book, one));
 
   return (
-    <BookShell name={title} word="DIARY" cover={cover} spot={spot} onMove={onMove} marks={marks} onMarks={onMarks} book={leaves} shell={shell} dock={dock} pinch={pinch} extra="exchange" fallback={{ x: 0.075, y: 0.095 }} page={page}>
+    <BookShell name={title} word="EXCHANGE" sub="DIARY" rings={6} cover={cover} spot={spot} onMove={onMove} marks={marks} onMarks={onMarks} book={leaves} shell={shell} dock={dock} pinch={pinch} extra="exchange" fallback={{ x: 0.075, y: 0.095 }} page={page}>
       {days && editing && <DayPicker onPick={(date) => bring(date, editing)} onClose={() => setDays(false)} />}
     </BookShell>
   );
