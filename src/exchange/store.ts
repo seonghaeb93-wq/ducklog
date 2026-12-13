@@ -6,7 +6,7 @@ import { addPage, assetIdsOf, canEdit, cleanNotebook, makePackage, markSent, par
 import type { Item } from '../tools/types';
 
 /** 교환일기는 네 권까지. 첫 권은 전부터 쓰던 저장 자리를 그대로 쓴다 */
-export const SLOTS = [1, 2, 3, 4];
+export const SLOTS = [1, 2, 3, 4, 5];
 
 /** 장의 필기. 아직 못 읽었으면 저장소에서 읽는다 */
 async function itemsOf(page: string): Promise<Item[]> {

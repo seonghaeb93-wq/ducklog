@@ -32,7 +32,7 @@ const PAPERS: [Prefs['paper'], string][] = [
 ];
 
 /** 켜고 끄는 항목. 묶음 이름, 그 안의 [설정 이름, 제목, 설명] */
-type Toggle = 'lunar' | 'gutter' | 'lockOn' | 'standMove' | 'tapUndo' | 'shapeFix' | 'lassoText' | 'lassoDecor' | 'photoFrame';
+type Toggle = 'lunar' | 'gutter' | 'lockOn' | 'tapUndo' | 'shapeFix' | 'lassoText' | 'lassoDecor' | 'photoFrame';
 const TOGGLES: [string, [Toggle, string, string][]][] = [
   [
     '화면',
@@ -40,7 +40,6 @@ const TOGGLES: [string, [Toggle, string, string][]][] = [
       ['lunar', '음력', '달력에 음력 날짜를 함께 보여 줘요'],
       ['gutter', '가운데 선', '펼친 면 가운데에 접힌 선을 그려요'],
       ['lockOn', '페이지 잠금', '달마다 잠금 스위치를 보여 줘요'],
-      ['standMove', '받침대 옮기기', '켜고 받침대를 끌어 옮긴 뒤 끄면 고정돼요'],
     ],
   ],
   [

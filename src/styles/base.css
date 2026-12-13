@@ -69,7 +69,7 @@ button[aria-pressed='true'] {
 
 /* 마우스 모드에서 못 쓰는 것 */
 .toolbar > [inert],
-main.pointing .floating.rack {
+main.pointing .rack {
   opacity: 0.3;
   filter: grayscale(1);
   pointer-events: none;

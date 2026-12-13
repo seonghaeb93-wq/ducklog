@@ -83,8 +83,13 @@ main.phone .panel-buttons [aria-label='크게 보기'] {
   display: none;
 }
 
-/* 받침대와 테이프 걸이는 단추로 연다 */
-main.phone:not(.shelf-open) :is(.floating.stand, .floating.rack, .floating.binder-closed) {
+/* 판은 위의 두 줄과 아래 도구 줄 사이에 */
+main.phone .floating.stand:not(.folded) {
+  height: calc(100dvh - 180px);
+}
+
+/* 노트와 테이프는 단추로 연다 */
+main.phone:not(.shelf-open) :is(.floating.stand, .floating.binder-closed) {
   display: none;
 }
 

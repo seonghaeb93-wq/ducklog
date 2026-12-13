@@ -1,12 +1,9 @@
-// 마스킹 테이프 걸이. 나무 틀의 막대에 롤이 옆으로 끼워져 있고, 늘어진 끝을 당겨 톱날에 뜯어 쓴다.
-import { isPhone } from './usePhone';
+// 마스킹 테이프 걸이. 노트 칸 아래의 막대에 롤이 옆으로 끼워져 있고, 늘어진 끝을 당겨 톱날에 뜯어 쓴다.
 import { pickFile } from '../store/files';
-import { Bookmark, ChevronDown, ChevronUp, ImagePlus, Trash2 } from 'lucide-react';
+import { Bookmark, ImagePlus, Trash2 } from 'lucide-react';
 import { useRef, useState, useSyncExternalStore } from 'react';
 import { TAPES, TapePattern, tapeStyle } from '../decor/tapes';
 import { assets } from '../store/assets';
-import type { Spot } from '../store/backupFormat';
-import { Floating } from './Floating';
 import { didPull, startPull } from './pull';
 
 /** 앞에서 본 롤 하나. 폭이 테이프 폭, 위아래의 음영이 둥근 몸통이다. */
@@ -41,8 +38,6 @@ const order = (favorites: string[], own: string[]) => {
 const PER_SHELF = 3;
 
 interface Props {
-  spot: Spot | null;
-  onMove(spot: Spot): void;
   /** 붙이는 중인 무늬 */
   active: string | null;
   onPick(id: string | null): void;
@@ -51,21 +46,13 @@ interface Props {
   onError(message: string): void;
 }
 
-/** 화면 아래에 눕혀 둔 상태 */
-export const isDocked = (spot: Spot | null) => spot?.y === 1;
-
-export function TapeRack({ spot, onMove, active, onPick, favorites, onFavorites, onError }: Props) {
-  // 세로로 든 태블릿까지는 펼쳐 두고, 휴대폰처럼 좁은 화면에서만 접어 둔다.
-  const [open, setOpen] = useState(() => window.innerWidth > 600);
+export function TapeRack({ active, onPick, favorites, onFavorites, onError }: Props) {
   /** 마지막으로 만진 롤. 책갈피 단추가 이것을 고정한다. */
   const [held, setHeld] = useState<string | null>(null);
   const picking = useRef<HTMLInputElement | null>(null);
   useSyncExternalStore(assets.subscribe, assets.version);
-  const flat = isDocked(spot);
-  // 제자리: 옮긴 적이 없거나, 왼쪽 끝의 받침대 아래 언저리에 둔 것. 여기서는 위아래에 여백을 두고 놓는다.
-  const home = !spot || (spot.x * window.innerWidth < 20 && spot.y * window.innerHeight > 140 && spot.y * window.innerHeight < 250);
   const ids = order(favorites, assets.list('tape').map((asset) => asset.id));
-  const shelves = flat ? [ids] : Array.from({ length: Math.ceil(ids.length / PER_SHELF) }, (_, i) => ids.slice(i * PER_SHELF, (i + 1) * PER_SHELF));
+  const shelves = Array.from({ length: Math.ceil(ids.length / PER_SHELF) }, (_, i) => ids.slice(i * PER_SHELF, (i + 1) * PER_SHELF));
   const target = held ?? active;
   const pinned = !!target && favorites.includes(target);
   /** 한 번 눌러 삭제를 물어본 테이프 */
@@ -116,50 +103,34 @@ export function TapeRack({ spot, onMove, active, onPick, favorites, onFavorites,
   );
 
   return (
-    <Floating
-      spot={spot}
-      // 처음 자리는 노트 받침대 조금 아래. 접힌 채 시작하는 좁은 화면도 같다.
-      fallback={{ x: 0.003, y: (isPhone() ? 234 : 190) / window.innerHeight }}
-      onMove={onMove}
-      className={flat ? 'rack flat' : open && home ? 'rack fresh' : 'rack'}
-      label="마스킹 테이프 걸이"
-      canDrag={(element) => !!element.closest('.rack-top')}
-    >
+    <div className="rack" aria-label="마스킹 테이프 걸이">
       <div className="rack-top">
-        <button aria-expanded={open} onClick={() => setOpen(!open)}>
-          Washi {open ? <ChevronUp size={13} aria-hidden /> : <ChevronDown size={13} aria-hidden />}
+        <span>Washi</span>
+        <button
+          title={pinned ? '위에 고정 풀기' : '고른 테이프를 위에 고정'}
+          aria-label={pinned ? '위에 고정 풀기' : '고른 테이프를 위에 고정'}
+          aria-pressed={pinned}
+          disabled={!target}
+          onClick={() => target && onFavorites(pinned ? favorites.filter((id) => id !== target) : [target, ...favorites])}
+        >
+          <Bookmark size={15} fill={pinned ? '#e8606f' : 'none'} aria-hidden />
         </button>
-        {open && (
-          <button
-            title={pinned ? '위에 고정 풀기' : '고른 테이프를 위에 고정'}
-            aria-label={pinned ? '위에 고정 풀기' : '고른 테이프를 위에 고정'}
-            aria-pressed={pinned}
-            disabled={!target}
-            onClick={() => target && onFavorites(pinned ? favorites.filter((id) => id !== target) : [target, ...favorites])}
-          >
-            <Bookmark size={15} fill={pinned ? '#e8606f' : 'none'} aria-hidden />
-          </button>
-        )}
-        {open && (
-          <button title="내 그림으로 테이프 만들기" aria-label="내 테이프 넣기" onClick={addOwn}>
-            <ImagePlus size={15} aria-hidden />
-          </button>
-        )}
+        <button title="내 그림으로 테이프 만들기" aria-label="내 테이프 넣기" onClick={addOwn}>
+          <ImagePlus size={15} aria-hidden />
+        </button>
       </div>
-      {open && mine && target && (
+      {mine && target && (
         <button className="rack-remove" onClick={() => removeOwn(target)}>
           <Trash2 size={12} aria-hidden /> {asked === target ? '한 번 더 누르면 삭제' : '이 테이프 삭제'}
         </button>
       )}
-      {open && (
-        <div className="shelves">
-          {shelves.map((shelf, i) => (
-            <div className="shelf" key={i}>
-              {shelf.map(roll)}
-            </div>
-          ))}
-        </div>
-      )}
-    </Floating>
+      <div className="shelves">
+        {shelves.map((shelf, i) => (
+          <div className="shelf" key={i}>
+            {shelf.map(roll)}
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }

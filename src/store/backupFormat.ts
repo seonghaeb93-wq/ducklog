@@ -77,8 +77,6 @@ export interface Prefs {
   knob: string;
   /** 스티커북에서 사용자가 옮긴 순서. 장 묶음 이름표 → 스티커 id */
   order: Record<string, string[]>;
-  /** 도구함 위치(화면 비율). 없으면 기본 자리 */
-  rack: Spot | null;
   /** 걸이 맨 위에 고정한 테이프 */
   favorites: string[];
   binder: Spot | null;
@@ -87,9 +85,9 @@ export interface Prefs {
   /** 노트 받침대의 자리와 접힘, 작은 노트가 꽂혀 있는지 */
   stand: Spot | null;
   standFolded: boolean;
-  /** 켜야만 받침대를 끌어 옮길 수 있다 */
-  standMove: boolean;
-  /** 받침대에 꽂히는 노트의 순서(왼쪽부터) */
+  /** 노트 칸 가운데 보이는 줄 수 */
+  standRows: number;
+  /** 노트 칸에 놓인 순서(윗줄 왼쪽부터). 빈 칸은 '-' */
   standOrder: string[];
   binderDocked: boolean;
   exchangeDocked: boolean;
@@ -97,7 +95,7 @@ export interface Prefs {
   exchangeMarks: Record<string, Bookmark>;
   /** 첫 번째 교환일기를 삭제했는지 */
   exchangeRemoved: boolean;
-  /** 받침대에서 더 만든 교환일기(2~4번째)의 표지·자리·인덱스 */
+  /** 받침대에서 더 만든 교환일기(2~5번째)의 표지·자리·인덱스 */
   extraDiaries: ExtraDiary[];
 }
 
@@ -198,7 +196,7 @@ export function cleanPrefs(value: unknown): Prefs {
   const exchangeMarks = pageMarks(p.exchangeMarks);
   const extraDiaries: ExtraDiary[] = [];
   for (const extra of Array.isArray(p.extraDiaries) ? p.extraDiaries : []) {
-    if (![2, 3, 4].includes(extra?.slot) || extraDiaries.some((one) => one.slot === extra.slot)) continue;
+    if (![2, 3, 4, 5].includes(extra?.slot) || extraDiaries.some((one) => one.slot === extra.slot)) continue;
     extraDiaries.push({ slot: extra.slot, cover: isName(extra.cover) ? extra.cover : 'sky', spot: spot(extra.spot), docked: extra.docked !== false, marks: pageMarks(extra.marks) });
   }
   extraDiaries.sort((x, y) => x.slot - y.slot);
@@ -235,13 +233,12 @@ export function cleanPrefs(value: unknown): Prefs {
     locked: Array.isArray(p.locked) ? [...new Set(p.locked.filter((month) => typeof month === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(month)))] : [],
     knob: p.knob === 'circle' || (isImageData(p.knob) && p.knob.length < 200_000) ? p.knob : '',
     order,
-    rack: spot(p.rack),
     favorites: Array.isArray(p.favorites) ? p.favorites.filter(isName).slice(0, 100) : [],
     binder: spot(p.binder),
     exchange: spot(p.exchange),
     stand: spot(p.stand),
     standFolded: p.standFolded === true,
-    standMove: p.standMove === true,
+    standRows: p.standRows === 1 || p.standRows === 2 ? p.standRows : 3,
     standOrder: Array.isArray(p.standOrder) ? p.standOrder.filter(isName) : [],
     binderDocked: p.binderDocked !== false,
     exchangeDocked: p.exchangeDocked !== false,

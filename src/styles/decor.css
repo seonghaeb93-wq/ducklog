@@ -21,15 +21,14 @@
   touch-action: none;
 }
 
+/* 테이프 걸이: 판의 선 아래를 끝까지 채운다 */
 .rack {
-  --w: 118px;
-  display: grid;
-  justify-items: center;
-  padding: 4px 4px 6px;
-  border-radius: 10px;
-  /* 나무 틀 */
-  background: repeating-linear-gradient(93deg, #0000 0 11px, #8a5f2f14 11px 13px), linear-gradient(#dcbb8c, #c0955f);
-  box-shadow: 0 4px 12px #0004, inset 0 0 0 2px #ffffff40;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 4px 6px;
 }
 
 .rack-top {
@@ -37,7 +36,13 @@
   justify-content: center;
   align-items: center;
   width: 100%;
-  cursor: grab;
+}
+
+.rack-top span {
+  padding: 0 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #5b4327;
 }
 
 .rack-top button {
@@ -57,16 +62,7 @@
   opacity: 0.35;
 }
 
-/* 제자리의 걸이: 노트 받침대에서 조금 띄워 시작해 화면 아래 끝 조금 위까지. 끌기 시작하면 보통 걸이가 된다 */
-.floating.rack.fresh:not(.dragging) {
-  top: 190px !important;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  height: calc(100dvh - 212px);
-}
-
-.rack.fresh:not(.dragging) .shelves {
+.shelves {
   flex: 1;
   min-height: 0;
   max-height: none;
@@ -74,9 +70,11 @@
 }
 
 .shelves {
+  flex: 1;
+  min-height: 0;
   display: grid;
+  align-content: start;
   gap: 3px;
-  max-height: calc(100dvh - 250px);
   overflow: hidden auto;
   scrollbar-width: none;
   overscroll-behavior: contain;
@@ -87,8 +85,8 @@
 .shelf {
   position: relative;
   display: flex;
-  width: 106px;
-  padding: 0 2px;
+  justify-content: space-evenly;
+  width: 118px;
   border-inline: 3px solid #96693a;
   background: linear-gradient(#f4f4f4, #8d9299) 0 19px / 100% 4px no-repeat;
 }
@@ -131,48 +129,12 @@
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 70%, 0 100%);
 }
 
-/* 화면 아래에 놓으면 한 줄로 길게 눕는다 */
-.rack.flat {
-  --w: max-content;
-  display: flex;
-  align-items: center;
-  max-width: calc(100vw - 8px);
-  padding: 3px 6px;
-}
-
-.rack.flat .rack-top {
-  flex-direction: column;
-  width: auto;
-  flex-shrink: 0;
-}
-
-.rack.flat .rack-top button {
-  height: 20px;
-}
-
-.rack.flat .shelves {
-  display: block;
-  min-width: 0;
-  max-height: none;
-  overflow-x: auto;
-  overflow-y: hidden;
-  touch-action: pan-x;
-}
-
-.rack.flat .shelf {
-  width: max-content;
-}
-
-.rack.flat .roll {
-  touch-action: pan-x;
-}
-
-main.rack-bottom .stage {
-  margin-bottom: 64px;
-}
-
 main.rack-left .stage {
-  margin-left: 118px;
+  margin-left: 130px;
+}
+
+main.rack-right .stage {
+  margin-right: 130px;
 }
 
 .pull-ghost {
@@ -879,23 +841,17 @@ html.dark .switches small {
   aspect-ratio: 910 / 380;
 }
 
+main .overlay {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+
 main.rack-left .overlay {
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  padding-left: 122px;
+  padding-left: 134px;
 }
 
-main:not(.rack-left) .overlay {
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-}
-
-main.rack-bottom .overlay {
-  padding-bottom: 70px;
-}
-
-main.rack-bottom .sheet {
-  width: min(100% - 16px, 1100px, (100dvh - 260px) * 910 / 380);
+main.rack-right .overlay {
+  padding-right: 134px;
 }
 
 /* 붙인 것의 수정창 */

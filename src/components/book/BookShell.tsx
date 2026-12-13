@@ -28,7 +28,8 @@ export interface Dock {
   /** 받침대를 접었으면 꽂힌 노트는 보이지 않는다 */
   folded: boolean;
   slot: Spot;
-  set(on: boolean): void;
+  /** point는 노트 두는 곳에 놓은 자리 */
+  set(on: boolean, point?: { x: number; y: number }): void;
 }
 
 interface Props {
@@ -97,7 +98,7 @@ export function BookShell({ name, word, sub, rings, cover, spot, onMove, marks, 
         if (!flicked.current) {
           // 받침대에 가져다 놓으면 작게 접혀 칸에 꽂히고, 다른 곳에 두면 빠진다.
           if (onStand(point)) {
-            dock.set(true);
+            dock.set(true, point);
             setView('icon');
           } else {
             dock.set(false);

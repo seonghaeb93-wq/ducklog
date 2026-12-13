@@ -21,9 +21,6 @@ interface Props {
   children: ReactNode;
 }
 
-/** 아래 끝에서 이만큼 안에서 놓으면 바닥에 붙는다(px) */
-const DOCK = 70;
-
 export function Floating({ spot, fallback, onMove, className, label, canDrag, pinch, minTop = 0, children }: Props) {
   const [dragged, setDragged] = useState<Spot | null>(null);
   /** 마지막 누름이 끌기였는지 */
@@ -64,8 +61,6 @@ export function Floating({ spot, fallback, onMove, className, label, canDrag, pi
         x: Math.max(0, Math.min(window.innerWidth - element.offsetWidth, bounds.left + dx)) / window.innerWidth,
         y: Math.max(0, Math.min(window.innerHeight - element.offsetHeight, bounds.top + dy)) / window.innerHeight,
       };
-      // 화면 맨 아래까지 끌면 바닥에 붙인다(y = 1).
-      if (next.clientY > window.innerHeight - DOCK) last.y = 1;
       setDragged(last);
     };
     const end = (next: PointerEvent) => {

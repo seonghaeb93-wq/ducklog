@@ -22,8 +22,9 @@ import { PanelBackground } from './components/PanelBackground';
 import { Settings } from './components/Settings';
 import { ExchangeBook } from './components/ExchangeBook';
 import { StickerBinder } from './components/StickerBinder';
-import { BookStand, useSlots } from './components/BookStand';
-import { TapeRack, isDocked } from './components/TapeRack';
+import { BookStand, standCellAt, sideOf, useSlots } from './components/BookStand';
+import { BLANK, COLUMNS, MOST_ROWS, arrange, moveTo } from './store/stand';
+import { TapeRack } from './components/TapeRack';
 import { Toolbar } from './components/Toolbar';
 import { useZoom } from './components/useZoom';
 import { knobPicture } from './decor/knob';
@@ -58,7 +59,7 @@ const todayKey = () => {
   return dateKey(now.getFullYear(), now.getMonth() + 1, now.getDate());
 };
 
-/** 받침대에 꽂히는 노트들(왼쪽부터). 노트를 늘리면 여기에 더한다(최대 5권) */
+/** 처음부터 있는 노트들. 더 만든 것까지 최대 6권 */
 const NOTEBOOKS = [
   { id: 'binder', name: '스티커 다이어리' },
   { id: 'exchange', name: '교환일기' },
@@ -68,7 +69,7 @@ const diaryId = (slot: number) => (slot === 1 ? 'exchange' : `exchange${slot}`);
 type DiaryChange = Partial<Omit<ExtraDiary, 'slot'>>;
 type Diary = ExtraDiary & { name: string; change(change: DiaryChange): void };
 /** 받침대에 둘 수 있는 노트의 수 */
-const MOST_NOTES = 5;
+const MOST_NOTES = 6;
 
 /** 휴대폰에서 한 번에 보는 부분들: 장마다 쪽 좌표의 왼쪽·오른쪽 끝과 이름 */
 const PARTS: [number, number, string][][] = [
@@ -120,14 +121,29 @@ export function App() {
   const extras = look.extraDiaries;
   const notebooks = [...NOTEBOOKS.filter((note) => !(note.id === 'exchange' && look.exchangeRemoved)), ...extras.map(({ slot }) => ({ id: `exchange${slot}`, name: `교환일기 ${slot}` }))];
   const canAdd = notebooks.length < MOST_NOTES;
-  const slots = useSlots(look.stand, notebooks.length + (widened && canAdd ? 1 : 0));
-  // 저장해 둔 순서대로 놓고, 새로 생긴 노트는 뒤에 붙인다.
-  const rank = (id: string) => (look.standOrder.includes(id) ? look.standOrder.indexOf(id) : look.standOrder.length);
-  const shelved = [...notebooks].sort((a, b) => rank(a.id) - rank(b.id));
-  const slotOf = (id: string) => slots[shelved.findIndex((note) => note.id === id)];
+  const standCells = arrange(look.standOrder, notebooks.map((note) => note.id));
+  /** 추가하기 칸: 첫 빈 칸, 없으면 다음 줄 */
+  const addAt = widened && canAdd ? (standCells.includes(BLANK) ? standCells.indexOf(BLANK) : standCells.length) : null;
+  const addRows = addAt === null ? 0 : Math.floor(addAt / COLUMNS) + 1;
+  const mostRows = Math.max(standCells.length / COLUMNS, addRows);
+  const rows = Math.max(Math.min(look.standRows, mostRows), addRows);
+  const side = sideOf(look.stand);
+  const slots = useSlots(side, standCells.length);
+  /** 그 노트의 작은 자리. 판을 접었거나 선 아래로 숨은 줄이면 folded */
+  const dockOf = (id: string) => {
+    const at = standCells.indexOf(id);
+    return { slot: slots[at], folded: look.standFolded || at >= rows * COLUMNS };
+  };
+  /** 노트 두는 곳에 놓은 노트를 그 칸으로 */
+  const place = (id: string, point?: { x: number; y: number }) => {
+    const to = point ? standCellAt(point) : null;
+    if (to !== null) prefs.set({ standOrder: moveTo(standCells, id, to) });
+  };
   const addDiary = () => {
-    const slot = look.exchangeRemoved ? 1 : [2, 3, 4].find((one) => !extras.some((extra) => extra.slot === one));
+    const slot = look.exchangeRemoved ? 1 : [2, 3, 4, 5].find((one) => !extras.some((extra) => extra.slot === one));
     if (!slot) return;
+    // 새 노트가 선 아래에 숨지 않게 모두 펼친다.
+    prefs.set({ standRows: MOST_ROWS });
     const used = ['gingham', ...(look.exchangeRemoved ? [] : [look.exchangeCover]), ...extras.map((extra) => extra.cover)];
     const cover = COVERS.find((one) => !used.includes(one.id))?.id ?? 'sky';
     if (slot === 1) prefs.set({ exchangeRemoved: false, exchangeCover: cover });
@@ -139,7 +155,8 @@ export function App() {
     exchangeAt(slot).clear();
     localStorage.removeItem(slot === 1 ? 'diary.exchange.book' : `diary.exchange.book.${slot}`);
     const now = prefs.get();
-    prefs.set({ standOrder: now.standOrder.filter((one) => one !== id) });
+    // 다른 노트가 있던 칸은 그대로 둔다.
+    prefs.set({ standOrder: standCells.map((one) => (one === id ? BLANK : one)) });
     if (slot === 1) prefs.set({ exchangeRemoved: true, exchange: null, exchangeDocked: true, exchangeMarks: {} });
     else prefs.set({ extraDiaries: now.extraDiaries.filter((extra) => extra.slot !== slot) });
     setNotice(`${slot === 1 ? '교환일기' : `교환일기 ${slot}`}를 삭제했어요.`);
@@ -396,7 +413,7 @@ export function App() {
 
   return (
     <main
-      className={[isDocked(look.rack) ? 'rack-bottom' : 'rack-left', textured ? 'textured' : '', night ? 'night' : '', sheetColor(look.sheet) ? 'tinted' : '', pointing ? 'pointing' : '', phone ? 'phone' : '', shelf ? 'shelf-open' : ''].join(' ').trim() || undefined}
+      className={[look.standFolded ? '' : `rack-${side}`, textured ? 'textured' : '', night ? 'night' : '', sheetColor(look.sheet) ? 'tinted' : '', pointing ? 'pointing' : '', phone ? 'phone' : '', shelf ? 'shelf-open' : ''].join(' ').trim() || undefined}
       style={{ background: look.dark ? '#47474d' : theme.desk, '--paper': theme.paper, '--accent': theme.accent, '--grain': grainImage } as CSSProperties}
     >
       <header>
@@ -548,23 +565,47 @@ export function App() {
         </div>
       )}
 
-      <TapeRack
-        spot={look.rack}
-        onMove={(rack) => prefs.set({ rack })}
-        active={tool === tape ? (brush.variant ?? null) : null}
-        onPick={(pattern) => (pattern ? decorate(tape, pattern) : stopDecorating())}
-        favorites={look.favorites}
-        onFavorites={(favorites) => prefs.set({ favorites })}
-        onError={setNotice}
-      />
-      <BookStand canAdd={canAdd} wide={widened} onWide={setWidened} onAdd={addDiary} movable={look.standMove} notes={shelved} onOrder={(standOrder) => prefs.set({ standOrder })} spot={look.stand} onMove={(stand) => prefs.set({ stand })} folded={look.standFolded} onFold={(standFolded) => prefs.set({ standFolded })} />
+      <BookStand
+        side={side}
+        onSide={(next) => prefs.set({ stand: { x: next === 'right' ? 1 : 0, y: 0 } })}
+        folded={look.standFolded}
+        onFold={(standFolded) => prefs.set({ standFolded })}
+        cells={standCells}
+        rows={rows}
+        mostRows={mostRows}
+        // 끝까지 내리면 노트가 늘어도 모두 보이게 둔다.
+        onRows={(next) => {
+          // 선을 끌면 추가하기 칸은 닫는다. 열려 있으면 그 줄을 숨길 수 없다.
+          setWidened(false);
+          prefs.set({ standRows: next >= mostRows ? MOST_ROWS : next });
+        }}
+        canAdd={canAdd}
+        addAt={addAt}
+        onWide={setWidened}
+        onAdd={addDiary}
+      >
+        <TapeRack
+          active={tool === tape ? (brush.variant ?? null) : null}
+          onPick={(pattern) => (pattern ? decorate(tape, pattern) : stopDecorating())}
+          favorites={look.favorites}
+          onFavorites={(favorites) => prefs.set({ favorites })}
+          onError={setNotice}
+        />
+      </BookStand>
       {diaries.map((diary) => (
         <ExchangeBook
           key={diary.slot}
           slot={diary.slot}
           name={diary.name}
           onRemove={() => removeDiary(diary.slot)}
-          dock={{ on: diary.docked, folded: look.standFolded, slot: slotOf(diaryId(diary.slot)), set: (docked) => diary.change({ docked }) }}
+          dock={{
+            on: diary.docked,
+            ...dockOf(diaryId(diary.slot)),
+            set: (docked, point) => {
+              diary.change({ docked });
+              place(diaryId(diary.slot), point);
+            },
+          }}
           photoFrame={look.photoFrame}
           calendarTheme={themeFor(look.theme)}
           lunar={look.lunar}
@@ -582,7 +623,14 @@ export function App() {
         />
       ))}
       <StickerBinder
-        dock={{ on: look.binderDocked, folded: look.standFolded, slot: slotOf('binder'), set: (binderDocked) => prefs.set({ binderDocked }) }}
+        dock={{
+          on: look.binderDocked,
+          ...dockOf('binder'),
+          set: (binderDocked, point) => {
+            prefs.set({ binderDocked });
+            place('binder', point);
+          },
+        }}
         spot={look.binder}
         onMove={(binder) => prefs.set({ binder })}
         cover={look.binderCover}
