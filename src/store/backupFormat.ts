@@ -1,4 +1,5 @@
 // 백업 파일의 형식과 합치는 규칙. 저장소를 건드리지 않아 따로 검사할 수 있다.
+import { MOST_COLORS } from './penColors';
 import { toSixRows } from '../calendar/migrate';
 import { isCap } from '../decor/caps';
 import type { Item } from '../tools/types';
@@ -308,9 +309,7 @@ export function mergeItems(current: Item[], incoming: Item[]): Item[] {
   return added.length ? [...current, ...added] : current;
 }
 
-/** 저장해 둔 사용자 색의 빈칸만 채운다. */
-export function mergeColors(current: (string | null)[], incoming: (string | null)[]): (string | null)[] {
-  const slots = Array.from({ length: 4 }, (_, i) => current[i] ?? null);
-  const rest = incoming.filter((color) => color && !slots.includes(color));
-  return slots.map((slot) => slot ?? rest.shift() ?? null);
+/** 저장해 둔 사용자 색 뒤에, 없는 색을 더한다. */
+export function mergeColors(current: (string | null)[], incoming: (string | null)[]): string[] {
+  return [...new Set([...current, ...incoming].filter((color): color is string => !!color))].slice(0, MOST_COLORS);
 }

@@ -95,22 +95,8 @@
   cursor: crosshair;
 }
 
-.maker-pages {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-}
 
-.maker-pages button {
-  border: 1px solid #0002;
-}
 
-.maker-pages button[aria-pressed='true'] {
-  border-color: #555;
-  background: #0000001a;
-}
 
 .maker-range {
   display: flex;
@@ -420,4 +406,43 @@ html.dark .settings .shut {
 /* 크게 보기에는 창 안의 도구 모음만 쓴다 */
 main:has(.overlay) > header .toolbar {
   visibility: hidden;
+}
+
+/* 저장할 장 고르기: 누르면 세 줄까지 펼쳐지고, 더 많으면 위아래로 민다 */
+.maker .maker-drop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: 1px solid #0002;
+  border-radius: 10px;
+}
+
+.maker-drop strong {
+  margin-left: auto;
+}
+
+.maker-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 120px;
+  margin-top: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  border: 1px solid #0002;
+  border-radius: 10px;
+}
+
+.maker .maker-list button {
+  flex: none;
+  height: 40px;
+  min-height: 40px;
+  text-align: left;
+  border-radius: 0;
+  touch-action: pan-y;
+}
+
+.maker-list button[aria-selected='true'] {
+  background: #3b8fd433;
 }

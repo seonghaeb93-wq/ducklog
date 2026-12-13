@@ -18,6 +18,15 @@ const SKINS: [Prefs['skin'], string][] = [
   ['paper', '종이 질감'],
 ];
 
+/** 테마 색 창의 기본색 */
+const THEME_BASICS = THEMES.map((option) => option.theme.accent);
+/** 설정에 저장하는 색 네 칸을 색 선택창의 목록으로 */
+const slotsOf = (kept: (string | null)[], change: (next: (string | null)[]) => void) => ({
+  most: 4,
+  load: () => kept.filter((color): color is string => !!color),
+  save: (next: string[]) => change(Array.from({ length: 4 }, (_, i) => next[i] ?? null)),
+});
+
 const SHEETS = [
   ['', '기본'],
   ['dark', '다크'],
@@ -148,7 +157,8 @@ export function Settings({ prefs, onChange, onSaveImage, onError, onClose }: Pro
             color={theme.accent}
             custom={custom}
             onColor={(color) => onChange({ theme: color })}
-            kept={{ load: () => prefs.themeColors, save: (themeColors) => onChange({ themeColors }) }}
+            basics={THEME_BASICS}
+            kept={slotsOf(prefs.themeColors, (themeColors) => onChange({ themeColors }))}
           />
         </div>
         <h3>속지 색상</h3>
@@ -163,7 +173,8 @@ export function Settings({ prefs, onChange, onSaveImage, onError, onClose }: Pro
             color={sheetColor(prefs.sheet) || theme.paper}
             custom={prefs.sheet.startsWith('#')}
             onColor={(color) => onChange({ sheet: color })}
-            kept={{ load: () => prefs.sheetColors, save: (sheetColors) => onChange({ sheetColors }) }}
+            basics={SHEETS.map(([id]) => sheetColor(id) || '#ffffff')}
+            kept={slotsOf(prefs.sheetColors, (sheetColors) => onChange({ sheetColors }))}
           />
         </div>
         <h3>다이어리 질감</h3>

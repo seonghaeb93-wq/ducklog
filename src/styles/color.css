@@ -169,6 +169,7 @@ html.dark .picker {
 
 .cgrid {
   display: grid;
+  flex: none;
   grid-template-columns: repeat(8, 1fr);
   gap: 1px;
 }
@@ -189,7 +190,6 @@ html.dark .picker {
 }
 
 /* 빈 칸과 그 아래 남는 자리 */
-.cgrid > span,
 .cgrid > button:not([style]),
 .cbody > .hint {
   background: repeating-conic-gradient(#8882 0 25%, #0000 0 50%) 0 0 / 10px 10px;

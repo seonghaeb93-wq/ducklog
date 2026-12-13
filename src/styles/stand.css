@@ -69,30 +69,30 @@
   box-shadow: 0 1px 1px #0008, 2px 0 5px #0003;
 }
 
+/* 접기 손잡이: 판 옆 가운데에 같은 나무로 달려 있다 */
 .floating .stand-fold {
   position: absolute;
-  right: -15px;
-  top: 28px;
-  width: 16px;
+  right: -16px;
+  top: calc(50% - 32px);
+  width: 17px;
   min-width: 0;
-  height: 34px;
+  height: 64px;
   padding: 0;
-  border-radius: 0 8px 8px 0;
-  background: #c58334;
+  border-radius: 0 10px 10px 0;
+  background: repeating-linear-gradient(1deg, #0000 0 9px, #a8651c1f 9px 10px, #0000 10px 23px), linear-gradient(90deg, #cf8d3c, #c07f30);
   color: #fff;
-  box-shadow: 2px 1px 4px #0003;
+  box-shadow: 3px 2px 5px #0003;
 }
 
 .floating.stand.right .stand-fold {
   right: auto;
-  left: -15px;
-  border-radius: 8px 0 0 8px;
-  box-shadow: -2px 1px 4px #0003;
+  left: -16px;
+  border-radius: 10px 0 0 10px;
+  box-shadow: -3px 2px 5px #0003;
 }
 
 .floating.stand.folded {
   --w: 0px;
-  height: 94px;
   background: none;
   box-shadow: none;
 }
@@ -105,17 +105,6 @@
 .floating.stand.folded.right .stand-fold {
   right: auto;
   left: -18px;
-}
-
-/* 받침대 손잡이를 위(늘리기)·아래(접기) 둘로 나눈 모습 */
-.floating .stand-grow {
-  top: 12px;
-  height: 33px;
-}
-
-.floating .stand-shrink {
-  top: 48px;
-  height: 33px;
 }
 
 /* 노트를 더 만드는 빈 칸 */

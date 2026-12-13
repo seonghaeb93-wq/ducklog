@@ -413,6 +413,6 @@ describe('파일 백업', () => {
     const current = [stroke('a'), stroke('b')];
     expect(mergeItems(current, [stroke('b'), stroke('c')]).map((i) => i.id)).toEqual(['a', 'b', 'c']);
     expect(mergeItems(current, [stroke('a')])).toBe(current);
-    expect(mergeColors(['#111111', null], ['#222222', '#111111'])).toEqual(['#111111', '#222222', null, null]);
+    expect(mergeColors(['#111111', null], ['#222222', '#111111'])).toEqual(['#111111', '#222222']);
   });
 });

@@ -1,6 +1,6 @@
 // 스티커 만들기: 사진에서 누끼를 따서 이름 붙인 장에 넣는다. 사진은 기기 밖으로 나가지 않는다.
 import { pickFile } from '../store/files';
-import { Undo2, X } from 'lucide-react';
+import { ChevronDown, Undo2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { canvasOf, cutAuto, openPicture, toData } from '../decor/cutImage';
@@ -54,6 +54,8 @@ export function StickerMaker({ pages, initial, onMake, onClose }: Props) {
   const [name, setName] = useState(initial);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  /** 장 목록을 펼쳤는지 */
+  const [listing, setListing] = useState(false);
   const view = useRef<HTMLCanvasElement>(null);
   const drawing = useRef<{ pointerId: number; loop: Loop } | null>(null);
   const picking = useRef<HTMLInputElement | null>(null);
@@ -188,13 +190,29 @@ export function StickerMaker({ pages, initial, onMake, onClose }: Props) {
               ))}
             </div>
             {pages.length > 0 && (
-              <div className="maker-pages" role="group" aria-label="저장한 장">
-                <span>저장한 장에 넣기</span>
-                {pages.map((page) => (
-                  <button key={page} aria-pressed={page === name.trim()} onClick={() => setName(page)}>
-                    {page}
-                  </button>
-                ))}
+              <div className="maker-pages">
+                <button className="maker-drop" aria-expanded={listing} onClick={() => setListing(!listing)}>
+                  <span>저장한 장에 넣기</span>
+                  <strong>{pages.includes(name.trim()) ? name.trim() : '장 고르기'}</strong>
+                  <ChevronDown size={16} aria-hidden />
+                </button>
+                {listing && (
+                  <div className="maker-list" role="listbox" aria-label="저장한 장">
+                    {pages.map((page) => (
+                      <button
+                        key={page}
+                        role="option"
+                        aria-selected={page === name.trim()}
+                        onClick={() => {
+                          setName(page);
+                          setListing(false);
+                        }}
+                      >
+                        {page}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
             <input className="maker-name" aria-label="장 이름" placeholder={pages.length ? '또는 새 장 이름' : '장 이름 (예: 곰돌이)'} maxLength={20} value={name} onChange={(event) => setName(event.target.value)} />

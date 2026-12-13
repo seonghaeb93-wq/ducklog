@@ -65,11 +65,8 @@ interface Props {
   rows: number;
   mostRows: number;
   onRows(rows: number): void;
-  /** 노트를 더 만들 수 있는지 */
-  canAdd: boolean;
-  /** 추가하기 칸. 열지 않았으면 null */
+  /** 추가하기 칸의 자리. 더 만들 수 없으면 null. 선을 내려 그 줄이 보일 때 나타난다 */
   addAt: number | null;
-  onWide(wide: boolean): void;
   onAdd(): void;
   /** 선 아래의 것 */
   children: ReactNode;
@@ -77,9 +74,8 @@ interface Props {
 
 const cellPosition = (i: number) => ({ left: INSET.x + (i % COLUMNS) * SLOT + COVER, top: INSET.y + Math.floor(i / COLUMNS) * ROW });
 
-export function BookStand({ side, onSide, folded, onFold, cells, rows, mostRows, onRows, canAdd, addAt, onWide, onAdd, children }: Props) {
+export function BookStand({ side, onSide, folded, onFold, cells, rows, mostRows, onRows, addAt, onAdd, children }: Props) {
   const right = side === 'right';
-  const adding = addAt !== null;
   const Close = right ? ChevronRight : ChevronLeft;
   const Open = right ? ChevronLeft : ChevronRight;
   const area = useRef<HTMLDivElement>(null);
@@ -104,7 +100,7 @@ export function BookStand({ side, onSide, folded, onFold, cells, rows, mostRows,
         <>
           <div className="stand-board" ref={area} style={{ height: INSET.y + rows * ROW }}>
             {cells.slice(0, rows * COLUMNS).map((id, i) => id !== BLANK && <div key={id} className="stand-shadow" style={cellPosition(i)} aria-hidden />)}
-            {adding && (
+            {addAt !== null && addAt < rows * COLUMNS && (
               <button className="stand-add" style={cellPosition(addAt)} onClick={onAdd}>
                 <Plus size={20} aria-hidden />
                 교환일기
@@ -123,18 +119,8 @@ export function BookStand({ side, onSide, folded, onFold, cells, rows, mostRows,
           {children}
         </>
       )}
-      {/* 위: 추가하기 칸 열기. 아래: 한 단계씩 접기 */}
-      {!folded && !adding && canAdd && (
-        <button className="stand-fold stand-grow" title="추가 칸 열기" aria-label="추가 칸 열기" onClick={() => onWide(true)}>
-          <Open size={16} aria-hidden />
-        </button>
-      )}
-      <button
-        className={!folded && !adding && canAdd ? 'stand-fold stand-shrink' : 'stand-fold'}
-        title={folded ? '받침대 펼치기' : adding ? '추가 칸 닫기' : '받침대 접기'}
-        aria-label={folded ? '받침대 펼치기' : adding ? '추가 칸 닫기' : '받침대 접기'}
-        onClick={() => (adding ? onWide(false) : onFold(!folded))}
-      >
+      {/* 판 옆에 달린 손잡이: 판을 통째로 접고 편다 */}
+      <button className="stand-fold" title={folded ? '받침대 펼치기' : '받침대 접기'} aria-label={folded ? '받침대 펼치기' : '받침대 접기'} onClick={() => onFold(!folded)}>
         {folded ? <Open size={16} aria-hidden /> : <Close size={16} aria-hidden />}
       </button>
     </Floating>

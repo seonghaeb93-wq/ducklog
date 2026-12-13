@@ -116,17 +116,14 @@ export function App() {
   const textured = look.skin === 'paper';
   const grainImage = useMemo(() => (textured ? `url(${paperTile(night).toDataURL()})` : 'none'), [textured, night]);
   useEffect(() => void store.loadAll(), []);
-  /** 받침대의 추가하기 칸을 열었는지 */
-  const [widened, setWidened] = useState(false);
   const extras = look.extraDiaries;
   const notebooks = [...NOTEBOOKS.filter((note) => !(note.id === 'exchange' && look.exchangeRemoved)), ...extras.map(({ slot }) => ({ id: `exchange${slot}`, name: `교환일기 ${slot}` }))];
   const canAdd = notebooks.length < MOST_NOTES;
   const standCells = arrange(look.standOrder, notebooks.map((note) => note.id));
   /** 추가하기 칸: 첫 빈 칸, 없으면 다음 줄 */
-  const addAt = widened && canAdd ? (standCells.includes(BLANK) ? standCells.indexOf(BLANK) : standCells.length) : null;
-  const addRows = addAt === null ? 0 : Math.floor(addAt / COLUMNS) + 1;
-  const mostRows = Math.max(standCells.length / COLUMNS, addRows);
-  const rows = Math.max(Math.min(look.standRows, mostRows), addRows);
+  const addAt = canAdd ? (standCells.includes(BLANK) ? standCells.indexOf(BLANK) : standCells.length) : null;
+  const mostRows = Math.max(standCells.length / COLUMNS, addAt === null ? 0 : Math.floor(addAt / COLUMNS) + 1);
+  const rows = Math.min(look.standRows, mostRows);
   const side = sideOf(look.stand);
   const slots = useSlots(side, standCells.length);
   /** 그 노트의 작은 자리. 판을 접었거나 선 아래로 숨은 줄이면 folded */
@@ -142,8 +139,6 @@ export function App() {
   const addDiary = () => {
     const slot = look.exchangeRemoved ? 1 : [2, 3, 4, 5].find((one) => !extras.some((extra) => extra.slot === one));
     if (!slot) return;
-    // 새 노트가 선 아래에 숨지 않게 모두 펼친다.
-    prefs.set({ standRows: MOST_ROWS });
     const used = ['gingham', ...(look.exchangeRemoved ? [] : [look.exchangeCover]), ...extras.map((extra) => extra.cover)];
     const cover = COVERS.find((one) => !used.includes(one.id))?.id ?? 'sky';
     if (slot === 1) prefs.set({ exchangeRemoved: false, exchangeCover: cover });
@@ -574,14 +569,8 @@ export function App() {
         rows={rows}
         mostRows={mostRows}
         // 끝까지 내리면 노트가 늘어도 모두 보이게 둔다.
-        onRows={(next) => {
-          // 선을 끌면 추가하기 칸은 닫는다. 열려 있으면 그 줄을 숨길 수 없다.
-          setWidened(false);
-          prefs.set({ standRows: next >= mostRows ? MOST_ROWS : next });
-        }}
-        canAdd={canAdd}
+        onRows={(next) => prefs.set({ standRows: next >= mostRows ? MOST_ROWS : next })}
         addAt={addAt}
-        onWide={setWidened}
         onAdd={addDiary}
       >
         <TapeRack

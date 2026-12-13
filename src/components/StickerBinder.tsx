@@ -336,12 +336,10 @@ export function StickerBinder({ spot, onMove, cover, onCover, marks, onMarks, or
     <BookShell name="스티커 다이어리" word="STICKER" cover={cover} spot={spot} onMove={onMove} marks={marks} onMarks={onMarks} book={book} shell={shell} dock={dock} page={page} menuRows={5}>
       {making !== null && (
         <StickerMaker
-          pages={assets.pages().filter((name) => name !== MADE)}
+          pages={[MADE, ...assets.pages().filter((name) => name !== MADE)]}
           initial={making}
           onClose={() => setMaking(null)}
           onMake={async (pieces, name) => {
-            // '내 스티커'는 올가미로 만든 것이 모이는 장이라 새 장 이름으로는 쓰지 않는다(그 장의 '더 넣기'는 가능).
-            if (name === MADE && making !== MADE) throw new Error(`'${MADE}'는 올가미로 만든 스티커가 모이는 장 이름이에요. 다른 이름을 써 주세요.`);
             await assets.addPieces(pieces, name);
             // 새 스티커가 놓인 장(그 이름의 마지막 장)을 펼친다.
             shell.setSpread(Math.floor(leaves(order).map((leaf) => leaf.group).lastIndexOf(`c:${name}`) / 2));

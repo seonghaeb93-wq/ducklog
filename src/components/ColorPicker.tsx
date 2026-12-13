@@ -4,12 +4,13 @@ import { createPortal } from 'react-dom';
 import { alphaOf, faded, hexToHsv, hsvToHex, parseHex, tinted, toHex, type Hsv } from '../ink/color';
 import { sampler } from '../ink/eyedropper';
 import { penColors } from '../store/penColors';
-import { recentColors, RECENT } from '../store/recentColors';
 
-/** 저장한 색 칸을 어디에 둘지. 주지 않으면 펜 색 칸 */
+/** 저장한 색을 어디에 둘지. 주지 않으면 펜 색 */
 export interface Slots {
-  load(): (string | null)[];
-  save(next: (string | null)[]): void;
+  /** 저장할 수 있는 수 */
+  most: number;
+  load(): string[];
+  save(next: string[]): void;
 }
 
 /** 색 고리의 지름, 고리 안쪽 반지름, 가운데 마름모의 중심에서 꼭짓점까지 */
@@ -111,9 +112,6 @@ function Slider({ label, text, value, min, max, track, onChange }: { label: stri
   );
 }
 
-/** 팔레트에 늘 있는 색 */
-const PRESETS = ['#000000', '#ffffff', '#ff0000', '#ff4000', '#ffa500', '#ffff00', '#8eff00', '#00ff00', '#00ff2a', '#00ffa2', '#00ffff', '#00adff', '#0055ff', '#0000ff', '#5c00ff', '#b800ff', '#ff00ff', '#ff00aa', '#ff004f', '#fff5e1', '#ffefb5', '#ffe7ac', '#ffc89c', '#c39474'];
-
 const RgbIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
     <circle cx="12" cy="8" r="5.5" />
@@ -134,11 +132,13 @@ interface PanelProps {
   before: string;
   onColor(color: string): void;
   onPick(): void;
+  /** 팔레트의 기본색 */
+  basics: string[];
   kept: Slots;
   ink: boolean;
 }
 
-function Panel({ color, before, onColor, onPick, kept, ink }: PanelProps) {
+function Panel({ color, before, onColor, onPick, basics, kept, ink }: PanelProps) {
   const [hsv, setHsv] = useState(() => hexToHsv(color));
   const [strength, setStrength] = useState(() => alphaOf(color));
   const mix = ink ? faded : tinted;
@@ -174,15 +174,10 @@ function Panel({ color, before, onColor, onPick, kept, ink }: PanelProps) {
     choose(next.s ? next : { ...next, h: hsv.h });
   };
 
-  const save = (index: number) => {
-    const next = slots.map((slot, i) => (i === index ? color : slot));
+  const store = (next: string[]) => {
     setSlots(next);
     kept.save(next);
   };
-  const swatch = (option: string, key: string | number) => (
-    <button key={key} aria-label={`색 ${option}`} aria-pressed={option === color} style={{ background: option }} onClick={() => onColor(mix(option.slice(0, 7), strength))} />
-  );
-
   return (
     <>
       <div className="chead">
@@ -234,42 +229,39 @@ function Panel({ color, before, onColor, onPick, kept, ink }: PanelProps) {
           </>
         ) : (
           <>
+            {/* 기본색 다음에 내가 저장한 색. 도구 모음의 '내 색'도 이 순서다 */}
             <div className="cgrid">
-              {PRESETS.map((option) => swatch(option, option))}
+              {basics.map((option) => (
+                <button key={option} aria-label={`색 ${option}`} aria-pressed={option === color} style={{ background: option }} onClick={() => onColor(mix(option.slice(0, 7), strength))} />
+              ))}
               {slots.map((slot, i) => (
                 <button
-                  key={i}
-                  aria-label={slot ? `내 색 ${slot}` : '지금 색 저장'}
+                  key={`${i}-${slot}`}
+                  aria-label={`내 색 ${slot}`}
                   aria-pressed={slot === color}
-                  style={slot ? { background: slot } : undefined}
+                  style={{ background: slot }}
                   onPointerDown={() => {
                     hold.current.done = false;
-                    if (!slot) return;
                     // 길게 누르면 지금 색으로 바꿔 넣는다.
                     hold.current.timer = window.setTimeout(() => {
                       hold.current.done = true;
-                      save(i);
+                      store(slots.map((old, at) => (at === i ? color : old)));
                     }, 550);
                   }}
                   onPointerUp={() => clearTimeout(hold.current.timer)}
                   onPointerLeave={() => clearTimeout(hold.current.timer)}
                   onClick={() => {
-                    if (hold.current.done) return;
-                    if (slot) onColor(slot);
-                    else save(i);
+                    if (!hold.current.done) onColor(slot);
                   }}
-                >
-                  {!slot && <Plus size={16} aria-hidden />}
-                </button>
+                />
               ))}
+              {slots.length < kept.most && (
+                <button aria-label="지금 색 저장" onClick={() => slots.includes(color) || store([...slots, color])}>
+                  <Plus size={16} aria-hidden />
+                </button>
+              )}
             </div>
             <p className="hint">+ 로 저장 · 길게 누르면 바꾸기</p>
-            <div className="cgrid recent" aria-label="최근에 쓴 색">
-              {recentColors.load().map((option) => swatch(option, option))}
-              {Array.from({ length: Math.max(0, RECENT - recentColors.load().length) }, (_, i) => (
-                <span key={`blank${i}`} />
-              ))}
-            </div>
           </>
         )}
       </div>
@@ -366,7 +358,7 @@ const WIDTH = 280;
 const HEIGHT = 520;
 
 /** 색 목록 맨 오른쪽의 버튼과, 누르면 열리는 색 선택창 */
-export function ColorPicker({ color, custom, onColor, kept = penColors, palette = false, ink = false }: { color: string; custom: boolean; onColor(color: string): void; kept?: Slots; palette?: boolean; ink?: boolean }) {
+export function ColorPicker({ color, custom, onColor, basics, kept = penColors, palette = false, ink = false }: { color: string; custom: boolean; onColor(color: string): void; basics: string[]; kept?: Slots; palette?: boolean; ink?: boolean }) {
   const [state, setState] = useState<'closed' | 'open' | 'picking'>('closed');
   const [at, setAt] = useState({ top: 0, left: 0 });
   const [before, setBefore] = useState(color);
@@ -378,11 +370,6 @@ export function ColorPicker({ color, custom, onColor, kept = penColors, palette 
     setAt({ top: Math.max(8, Math.min(bounds.bottom + 8, window.innerHeight - HEIGHT)), left: Math.max(8, Math.min(bounds.left - 90, window.innerWidth - WIDTH - 8)) });
     setBefore(color);
     setState('open');
-  }
-
-  function close() {
-    if (color !== before) recentColors.add(color);
-    setState('closed');
   }
 
   return (
@@ -398,9 +385,9 @@ export function ColorPicker({ color, custom, onColor, kept = penColors, palette 
 
       {state === 'open' && (
         <>
-          <div className="backdrop" onClick={close} />
+          <div className="backdrop" onClick={() => setState('closed')} />
           <div className="picker" role="dialog" aria-label="색 고르기" style={{ ...at, maxHeight: `calc(100dvh - ${at.top + 8}px)` }}>
-            <Panel color={color} before={before} onColor={onColor} onPick={() => setState('picking')} kept={kept} ink={ink} />
+            <Panel color={color} before={before} onColor={onColor} onPick={() => setState('picking')} basics={basics} kept={kept} ink={ink} />
           </div>
         </>
       )}

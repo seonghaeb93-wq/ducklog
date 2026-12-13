@@ -2,7 +2,8 @@
 import { parseHex } from '../ink/color';
 
 const STORAGE = 'diary.customColors';
-export const SLOTS = 4;
+/** 저장할 수 있는 색의 수. 기본색 5칸과 합쳐 팔레트 다섯 줄 */
+export const MOST_COLORS = 35;
 const listeners = new Set<() => void>();
 
 export const penColors = {
@@ -12,18 +13,18 @@ export const penColors = {
   },
   /** 저장된 글 그대로. 바뀌었는지 비교하는 데 쓴다. */
   raw: () => localStorage.getItem(STORAGE) ?? '[]',
-  load(): (string | null)[] {
+  most: MOST_COLORS,
+  /** 저장한 순서대로 */
+  load(): string[] {
     try {
       const saved: unknown = JSON.parse(penColors.raw());
-      if (Array.isArray(saved)) {
-        return Array.from({ length: SLOTS }, (_, i) => (typeof saved[i] === 'string' ? parseHex(saved[i]) : null));
-      }
+      if (Array.isArray(saved)) return saved.flatMap((one) => (typeof one === 'string' && parseHex(one)) || []).slice(0, MOST_COLORS);
     } catch (cause) {
       console.error('저장한 색을 읽지 못했습니다.', cause);
     }
-    return Array(SLOTS).fill(null);
+    return [];
   },
-  save(next: (string | null)[]) {
+  save(next: string[]) {
     try {
       localStorage.setItem(STORAGE, JSON.stringify(next));
     } catch (cause) {
