@@ -42,6 +42,12 @@ export function seedOf(text: string): number {
   return Math.abs(seed) % 100000;
 }
 
+/** 획마다의 기분: 결의 크기, 진하기, 가장자리 거칠기, 굵기에 곱하는 값 */
+export function strokeMood(seed: number) {
+  const pick = (n: number, low: number, high: number) => low + noise(seed, 20 + n) * (high - low);
+  return { scale: pick(1, 0.75, 1.7), alpha: pick(2, 0.68, 1), rough: pick(3, 0.5, 2), width: pick(4, 0.86, 1.18) };
+}
+
 /** 같은 입력이면 항상 같은 0~1 값. 다시 그려도 질감이 흔들리지 않는다. */
 export function noise(x: number, y: number): number {
   let h = (Math.imul(Math.round(x * 4), 374761393) + Math.imul(Math.round(y * 4), 668265263)) | 0;
@@ -89,7 +95,7 @@ export function grainFill(context: CanvasRenderingContext2D, grain: Grain, color
   if (grain === 'plain' || grain === 'crayon') return color;
   const pattern = context.createPattern(tile(grain, color), 'repeat');
   if (!pattern) return color;
-  const dot = TEXTURES[grain].dot * Math.max(0.5, fineness(size));
+  const dot = TEXTURES[grain].dot * Math.max(0.5, fineness(size)) * (seed && grain !== 'water' ? strokeMood(seed).scale : 1);
   const [dx, dy] = seed ? [noise(seed, 3) * 128 * dot, noise(seed, 9) * 128 * dot] : [0, 0];
   pattern.setTransform(new DOMMatrix().translate(dx, dy).rotate((seed % 4) * 90).scale(dot));
   return pattern;

@@ -2,13 +2,19 @@ import { getStroke } from 'perfect-freehand';
 import type { Item, Point, StrokeItem } from '../tools/types';
 import { nibPoints } from './fountain';
 import { inkFor } from './night';
-import { TEXTURES, fineness, grainFill, noise, seedOf } from './grain';
+import { TEXTURES, fineness, grainFill, noise, seedOf, strokeMood } from './grain';
 import { LAYER_ALPHA, washLayers } from './wash';
-import { crayonDabs } from './crayon';
+import { crayonDabs, type Dab } from './crayon';
 
 const paths = new WeakMap<StrokeItem, Path2D>();
 /** 수채화의 겹겹 */
 const washes = new WeakMap<StrokeItem, Path2D[]>();
+
+/** 연필(HB·4B·색연필)은 획을 그을 때마다 굵기·진하기·가장자리가 조금씩 다르게 나온다 */
+function moodOf(item: StrokeItem) {
+  const grain = item.tool === 'pencil' ? (item.grain ?? 'hb') : null;
+  return grain === 'hb' || grain === 'soft' || grain === 'color' ? strokeMood(seedOf(item.id)) : { scale: 1, alpha: 1, rough: 1, width: 1 };
+}
 
 /** 붓 자국의 테두리 점들 */
 function outlineFor(item: StrokeItem): number[][] {
@@ -24,7 +30,7 @@ function outlineFor(item: StrokeItem): number[][] {
   // 짧은 획은 끝이 가늘어지는 길이도 줄인다.
   const tail = Math.min(item.size * 3, length * 0.35);
   const outline = getStroke(nib ? nibPoints(item.points, level) : item.points, {
-    size: item.size * (texture?.width ?? 1),
+    size: item.size * (texture?.width ?? 1) * (texture ? moodOf(item).width : 1),
     thinning: marker ? 0 : texture ? 0.4 : 1,
     // 만년필은 nibPoints가 정한 굵기를 그대로 쓴다.
     ...(nib && { easing: (width: number) => width }),
@@ -81,7 +87,7 @@ function pathFor(item: StrokeItem): Path2D {
   const outline = outlineFor(item);
 
   // 연필은 가장자리를 조금씩 흔들어 거칠게 만든다.
-  const rough = (texture?.rough ?? 0) * fineness(item.size);
+  const rough = (texture?.rough ?? 0) * fineness(item.size) * (texture ? moodOf(item).rough : 1);
   const seed = rough ? seedOf(item.id) : 0;
   const path = new Path2D();
   outline.forEach(([x, y], i) => {
@@ -104,12 +110,14 @@ function pathFor(item: StrokeItem): Path2D {
 /** 보정한 도형은 모서리가 뭉개지지 않게 곧은 선으로 긋는다 */
 function strokeShape(context: CanvasRenderingContext2D, item: StrokeItem, color: string) {
   const grain = item.tool === 'pencil' ? (item.grain ?? 'hb') : null;
+  const mood = moodOf(item);
   context.strokeStyle = grain ? grainFill(context, grain, color, item.size, seedOf(item.id)) : color;
-  context.lineWidth = item.size * (grain ? TEXTURES[grain].width : 1) * (item.weight ?? 1);
+  context.globalAlpha *= mood.alpha;
+  context.lineWidth = item.size * (grain ? TEXTURES[grain].width * mood.width : 1) * (item.weight ?? 1);
   context.lineCap = 'round';
   context.lineJoin = 'round';
   context.beginPath();
-  const points = grain ? roughen(item.points, TEXTURES[grain].rough * fineness(item.size), seedOf(item.id)) : item.points;
+  const points = grain ? roughen(item.points, TEXTURES[grain].rough * fineness(item.size) * mood.rough, seedOf(item.id)) : item.points;
   points.forEach(([x, y], i) => (i ? context.lineTo(x, y) : context.moveTo(x, y)));
   context.stroke();
 }
@@ -128,29 +136,51 @@ function roughen(points: Point[], rough: number, seed: number): Point[] {
   });
 }
 
-const crayons = new WeakMap<StrokeItem, { alpha: number; path: Path2D }[]>();
+const crayons = new WeakMap<StrokeItem, { cloud: Path2D; clumps: Dab[] }>();
+const puffs = new Map<string, HTMLCanvasElement>();
 
-/** 크레파스 덩어리를 옅은 층부터 칠한다. context의 진하기는 이미 1이어야 한다 */
-function crayon(context: CanvasRenderingContext2D, item: StrokeItem, color: string) {
-  let layers = crayons.get(item);
-  if (!layers) {
-    const width = item.size * TEXTURES.crayon.width * (item.shape ? (item.weight ?? 1) : 1);
-    layers = crayonDabs(item.points, width, seedOf(item.id)).map(({ alpha, dots }) => {
-      const path = new Path2D();
-      for (const [x, y, r] of dots) {
-        path.moveTo(x + r, y);
-        path.arc(x, y, r, 0, Math.PI * 2);
-      }
-      return { alpha, path };
-    });
-    crayons.set(item, layers);
-  }
+/** 가운데에서 가장자리로 서서히 옅어지는 동그라미 하나 */
+function puff(color: string): HTMLCanvasElement {
+  let canvas = puffs.get(color);
+  if (canvas) return canvas;
+  canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const context = canvas.getContext('2d')!;
   context.fillStyle = color;
-  for (const { alpha, path } of layers) {
-    context.globalAlpha = alpha;
-    context.fill(path);
+  context.fillRect(0, 0, 64, 64);
+  const fade = context.createRadialGradient(32, 32, 0, 32, 32, 32);
+  fade.addColorStop(0.2, '#000');
+  fade.addColorStop(1, '#0000');
+  context.globalCompositeOperation = 'destination-in';
+  context.fillStyle = fade;
+  context.fillRect(0, 0, 64, 64);
+  puffs.set(color, canvas);
+  return canvas;
+}
+
+/** 크레파스: 덩어리를 합친 모양을 고르게 칠하고, 그 안에 뭉게뭉게한 얼룩을 더한다 */
+function crayon(context: CanvasRenderingContext2D, item: StrokeItem, color: string) {
+  let shape = crayons.get(item);
+  if (!shape) {
+    const width = item.size * TEXTURES.crayon.width * (item.shape ? (item.weight ?? 1) : 1);
+    const [body, clumps] = crayonDabs(item.points, width, seedOf(item.id));
+    const cloud = new Path2D();
+    for (const [x, y, r] of body) {
+      cloud.moveTo(x + r, y);
+      cloud.arc(x, y, r, 0, Math.PI * 2);
+    }
+    shape = { cloud, clumps };
+    crayons.set(item, shape);
   }
-  context.globalAlpha = 1;
+  context.save();
+  context.fillStyle = color;
+  context.globalAlpha = 0.72;
+  context.fill(shape.cloud);
+  context.clip(shape.cloud);
+  context.globalAlpha = 0.5;
+  const sprite = puff(color);
+  for (const [x, y, r] of shape.clumps) context.drawImage(sprite, x - r, y - r, r * 2, r * 2);
+  context.restore();
 }
 
 /** 수채화 한 번 칠하기 */
@@ -299,10 +329,12 @@ export function render(canvas: HTMLCanvasElement, items: Item[], logicalWidth: n
         continue;
       }
       context.fillStyle = item.tool === 'pencil' ? grainFill(context, item.grain ?? 'hb', color, item.size, seedOf(item.id)) : color;
+      const { alpha } = moodOf(item);
+      context.globalAlpha *= alpha;
       context.fill(pathFor(item));
       // 4B는 테두리에 옅은 번짐을 한 겹 둘러 무른 심처럼 보이게 한다.
       if (item.tool === 'pencil' && item.grain === 'soft') {
-        context.globalAlpha = 0.28;
+        context.globalAlpha = 0.28 * alpha;
         context.strokeStyle = context.fillStyle;
         context.lineWidth = item.size * 0.25;
         context.lineJoin = 'round';

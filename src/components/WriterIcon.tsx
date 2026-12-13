@@ -51,9 +51,11 @@ export function WriterIcon({ kind }: { kind: string }) {
       )}
       {kind === 'crayon' && (
         <>
-          <path d="M9 11L10.500 4.500Q12 3 13.500 4.500L15 11" fill="#e8515a" stroke="#e8515a" />
-          <path d="M7 11H17V42Q17 43 16 43H8Q7 43 7 42Z" />
-          <path d="M7 16q2.500 2 5 0t5 0M7 36q2.500 2 5 0t5 0" />
+          {/* 뭉툭한 심, 종이로 감싼 굵은 몸통, 물결 띠와 동그란 이름표 */}
+          <path d="M8 14L10.200 6.500Q12 3 13.800 6.500L16 14Z" fill="#e8515a" stroke="#e8515a" />
+          <path d="M5.500 14H18.500V40.500Q18.500 43 16 43H8Q5.500 43 5.500 40.500Z" fill="#e8515a" fillOpacity={0.18} />
+          <path d="M5.500 18.500q2.170 2.400 4.330 0t4.340 0t4.330 0M5.500 37.500q2.170 2.400 4.330 0t4.340 0t4.330 0" />
+          <ellipse cx={12} cy={28} rx={3.800} ry={5.200} fill="#e8515a" stroke="none" />
         </>
       )}
       {kind === 'fountain' && (
