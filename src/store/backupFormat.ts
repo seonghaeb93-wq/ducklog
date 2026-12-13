@@ -38,8 +38,8 @@ export interface Prefs {
   /** 테마 색 휠에서 저장한 색. 펜의 저장한 색과는 따로 */
   themeColors: (string | null)[];
   paper: 'lined' | 'grid' | 'dot' | 'plain';
-  /** 다이어리 질감: 기본, 종이 */
-  skin: 'basic' | 'paper';
+  /** 다이어리 질감: 기본, 종이, 크라프트지 */
+  skin: 'basic' | 'paper' | 'kraft';
   /** 속지 색: ''(기본 흰색), 'dark', 'gray', 또는 색 휠에서 고른 '#rrggbb' */
   sheet: string;
   /** 속지 색 휠에서 저장한 색 */
@@ -212,7 +212,7 @@ export function cleanPrefs(value: unknown): Prefs {
     themeColors: Array.from({ length: 4 }, (_, i) => (isColor(p.themeColors?.[i]) ? p.themeColors![i] : null)),
     paper: ['lined', 'grid', 'dot', 'plain'].includes(p.paper!) ? p.paper! : 'lined',
     // 전의 '다크 질감'은 다크 속지에 종이 질감으로 옮긴다.
-    skin: p.skin === 'paper' || (p.skin as string) === 'dark' ? 'paper' : 'basic',
+    skin: p.skin === 'kraft' ? 'kraft' : p.skin === 'paper' || (p.skin as string) === 'dark' ? 'paper' : 'basic',
     sheet: p.sheet === 'dark' || p.sheet === 'gray' || isColor(p.sheet) ? p.sheet! : (p.skin as string) === 'dark' ? 'dark' : '',
     sheetColors: Array.from({ length: 4 }, (_, i) => (isColor(p.sheetColors?.[i]) ? p.sheetColors![i] : null)),
     dark: p.dark === true,

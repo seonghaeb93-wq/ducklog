@@ -7,6 +7,7 @@ import { ColorPicker } from './ColorPicker';
 import { Palette } from './Palette';
 import { WriterIcon } from './WriterIcon';
 import { pen } from '../tools/pen';
+import { brush } from '../tools/brush';
 import { pencil } from '../tools/pencil';
 
 const FOLDED = 'diary.toolbarFolded';
@@ -113,6 +114,24 @@ export function Toolbar({ app, current, color, size, palette, variant, onVariant
       )}
     </>
   );
+  const paints = (
+    <div className="writers">
+      {brush.variants!.map((option) => (
+        <button
+          key={option.id}
+          aria-label={option.label}
+          aria-pressed={option.id === variant}
+          onClick={() => {
+            onVariant(option.id);
+            setMenu(null);
+          }}
+        >
+          <WriterIcon kind={option.id} />
+          <span>{option.label}</span>
+        </button>
+      ))}
+    </div>
+  );
   const level = levelOf(size, current.sizes);
   // 점의 크기는 눈금을 따라 자란다.
   const dot = 3 + level * 0.17;
@@ -192,7 +211,7 @@ export function Toolbar({ app, current, color, size, palette, variant, onVariant
 
       {menu && current.popover && !app.mouse && (
         <div ref={popup} className="tool-popover" role="dialog" aria-label={writing ? '필기도구' : current.label} style={menu}>
-          {writing ? writers : <div>{variants}</div>}
+          {writing ? writers : current === brush ? paints : <div>{variants}</div>}
           {current.popover === 'all' && <div>{sizes}</div>}
         </div>
       )}

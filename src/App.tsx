@@ -11,7 +11,7 @@ import { PAGE, PANEL, calendarCells, cellAt, dateKey, miniCells, monthKey } from
 import { CoverBackground } from './components/CoverBackground';
 import { BookBody, RIM } from './components/BookBody';
 import { saveImage } from './components/exportImage';
-import { paperTile } from './paper';
+import { KRAFT, paperTile, type Grainy } from './paper';
 import { LockSwitch } from './components/LockSwitch';
 import { clonePage, coverWith, finishFlip, flip } from './components/flip';
 import { InkSurface, type Brush } from './components/InkSurface';
@@ -111,10 +111,16 @@ export function App() {
   }, []);
   useSyncExternalStore(store.subscribe, store.version);
   const look = useSyncExternalStore(prefs.subscribe, prefs.get);
-  const theme = sheetTheme(themeFor(look.theme), look.sheet);
-  const night = isDarkSheet(look.sheet);
-  const textured = look.skin === 'paper';
-  const grainImage = useMemo(() => (textured ? `url(${paperTile(night).toDataURL()})` : 'none'), [textured, night]);
+  // 크라프트지는 그 종이 색이 곧 속지 색이다.
+  const kraft = look.skin === 'kraft';
+  const sheet = kraft ? KRAFT : look.sheet;
+  const sheeted = sheetTheme(themeFor(look.theme), sheet);
+  // 갈색 종이에서는 옅은 줄과 글씨가 묻혀 진하게 한다.
+  const theme = kraft ? { ...sheeted, line: '#a07a4a', text: '#3f2f1e', subtext: '#5e4a33' } : sheeted;
+  const night = isDarkSheet(sheet);
+  const textured = look.skin !== 'basic';
+  const grain: Grainy = kraft ? 'kraft' : night ? 'night' : 'day';
+  const grainImage = useMemo(() => (textured ? `url(${paperTile(grain).toDataURL()})` : 'none'), [textured, grain]);
   useEffect(() => void store.loadAll(), []);
   const extras = look.extraDiaries;
   const notebooks = [...NOTEBOOKS.filter((note) => !(note.id === 'exchange' && look.exchangeRemoved)), ...extras.map(({ slot }) => ({ id: `exchange${slot}`, name: `교환일기 ${slot}` }))];
@@ -302,7 +308,7 @@ export function App() {
 
   const saveCurrent = () => {
     setSettingsOpen(false);
-    saveImage(page.current!, theme.paper, `diary-${config.year}-${leafName(leaf)}`, textured ? paperTile(night) : undefined).then(
+    saveImage(page.current!, theme.paper, `diary-${config.year}-${leafName(leaf)}`, textured ? paperTile(grain) : undefined).then(
       () => setNotice('그림 파일을 내려받습니다. 다운로드 폴더를 확인해 주세요.'),
       (cause: unknown) => {
         console.error('그림으로 저장하지 못했습니다.', cause);
@@ -408,7 +414,7 @@ export function App() {
 
   return (
     <main
-      className={[look.standFolded ? '' : `rack-${side}`, textured ? 'textured' : '', night ? 'night' : '', sheetColor(look.sheet) ? 'tinted' : '', pointing ? 'pointing' : '', phone ? 'phone' : '', shelf ? 'shelf-open' : ''].join(' ').trim() || undefined}
+      className={[`rack-${side}`, textured ? 'textured' : '', night ? 'night' : '', sheetColor(sheet) ? 'tinted' : '', pointing ? 'pointing' : '', phone ? 'phone' : '', shelf ? 'shelf-open' : ''].join(' ').trim() || undefined}
       style={{ background: look.dark ? '#47474d' : theme.desk, '--paper': theme.paper, '--accent': theme.accent, '--grain': grainImage } as CSSProperties}
     >
       <header>

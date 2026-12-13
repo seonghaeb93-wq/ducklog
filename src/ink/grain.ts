@@ -1,7 +1,7 @@
 // 연필 질감: 점마다 진하기가 다른 작은 무늬를 만들어 획을 채운다.
 
 /** plain은 자글거림이 없는 펜 */
-export type Grain = 'plain' | 'hb' | 'soft' | 'color' | 'water';
+export type Grain = 'plain' | 'hb' | 'soft' | 'color' | 'water' | 'crayon';
 
 interface Texture {
   /** 칠이 비는 비율 */
@@ -28,6 +28,8 @@ export const TEXTURES: Record<Grain, Texture> = {
   color: { holes: 0.3, alpha: [0.45, 0.9], dot: 1.6, rough: 1.2, width: 1.7, thick: 0.9 },
   // 수채화: 넓은 붓에 얼룩진 옅은 물감. 겹칠수록 진해진다.
   water: { holes: 0, alpha: [0.25, 1], dot: 2.5, rough: 2.2, width: 3.6 },
+  // 크레파스: 뭉친 왁스. 종이 결의 골은 희게 비고, 가장자리가 울퉁불퉁하다.
+  crayon: { holes: 0, alpha: [0.45, 1], dot: 2.1, rough: 3.6, width: 3.8 },
 };
 
 /** 자글거림의 크기. 가는 연필일수록 결과 흔들림도 잘다. */
@@ -64,6 +66,14 @@ function tile(grain: Grain, color: string): HTMLCanvasElement {
   context.fillStyle = color;
   for (let y = 0; y < 128; y++) {
     for (let x = 0; x < 128; x++) {
+      if (grain === 'crayon') {
+        // 종이의 봉우리에만 묻는다. 점이 아니라 덩어리로 비어야 크레파스처럼 보인다.
+        const peak = tooth(x, y, 4) * 0.5 + tooth(x, y, 2) * 0.3 + noise(x + 300, y) * 0.2;
+        if (peak < 0.4) continue;
+        context.globalAlpha = peak < 0.47 ? alpha[0] : alpha[1];
+        context.fillRect(x, y, 1, 1);
+        continue;
+      }
       if (noise(x, y) < holes) continue;
       // 수채화의 진하기는 점이 아니라 넓은 얼룩으로 변한다.
       const shade = grain === 'water' ? tooth(x, y, 16) * 0.85 + noise(y + 500, x) * 0.15 : noise(y + 500, x);

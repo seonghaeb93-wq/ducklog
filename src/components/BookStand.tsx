@@ -94,7 +94,8 @@ export function BookStand({ side, onSide, folded, onFold, cells, rows, mostRows,
       onMove={(next) => onSide(sideOf(next))}
       className={['stand', folded && 'folded', right && 'right'].filter(Boolean).join(' ')}
       label="노트와 테이프"
-      canDrag={(element) => !element.closest('button, .shelves')}
+      // 손잡이는 누르면 접고, 끌면 판을 옮긴다.
+      canDrag={(element) => !!element.closest('.stand-fold') || !element.closest('button, .shelves')}
     >
       {!folded && (
         <>
@@ -119,7 +120,7 @@ export function BookStand({ side, onSide, folded, onFold, cells, rows, mostRows,
           {children}
         </>
       )}
-      {/* 판 옆에 달린 손잡이: 판을 통째로 접고 편다 */}
+      {/* 판 옆에 달린 손잡이: 누르면 판을 접고 펴고, 끌면 좌우로 옮긴다 */}
       <button className="stand-fold" title={folded ? '받침대 펼치기' : '받침대 접기'} aria-label={folded ? '받침대 펼치기' : '받침대 접기'} onClick={() => onFold(!folded)}>
         {folded ? <Open size={16} aria-hidden /> : <Close size={16} aria-hidden />}
       </button>

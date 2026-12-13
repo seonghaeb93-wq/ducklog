@@ -42,6 +42,20 @@ export function WriterIcon({ kind }: { kind: string }) {
           <path d="M10.330 17.500V43M13.670 17.500V43" strokeWidth={1.200} />
         </>
       )}
+      {kind === 'water' && (
+        <>
+          <path d="M12 3C15.500 8 16 12 14.500 16H9.500C8 12 8.500 8 12 3Z" fill="currentColor" />
+          <path d="M9.500 16V21H14.500V16" />
+          <path d="M9.500 21L10.800 41Q12 43.500 13.200 41L14.500 21" />
+        </>
+      )}
+      {kind === 'crayon' && (
+        <>
+          <path d="M9 11L10.500 4.500Q12 3 13.500 4.500L15 11" fill="#e8515a" stroke="#e8515a" />
+          <path d="M7 11H17V42Q17 43 16 43H8Q7 43 7 42Z" />
+          <path d="M7 16q2.500 2 5 0t5 0M7 36q2.500 2 5 0t5 0" />
+        </>
+      )}
       {kind === 'fountain' && (
         <>
           <path d="M12 3C13.800 7.500 17.500 10 17 14.500L15 20H9L7 14.500C6.500 10 10.200 7.500 12 3Z" />

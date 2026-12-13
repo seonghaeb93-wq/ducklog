@@ -126,6 +126,31 @@ function roughen(points: Point[], rough: number): Point[] {
   });
 }
 
+/** 크레파스의 결: 긋는 방향을 따라 왁스가 더 두껍게 남은 줄. 획 밖으로는 나가지 않는다 */
+function streaks(context: CanvasRenderingContext2D, item: StrokeItem) {
+  const width = item.size * TEXTURES.crayon.width;
+  context.save();
+  context.clip(pathFor(item));
+  context.strokeStyle = context.fillStyle;
+  context.lineCap = 'round';
+  context.lineJoin = 'round';
+  for (const [at, thick] of [[-0.3, 0.14], [-0.04, 0.3], [0.27, 0.18], [0.45, 0.06]]) {
+    context.lineWidth = width * thick;
+    context.beginPath();
+    item.points.forEach(([x, y], i) => {
+      const [before, after] = [item.points[Math.max(0, i - 1)], item.points[Math.min(item.points.length - 1, i + 1)]];
+      const [dx, dy] = [after[0] - before[0], after[1] - before[1]];
+      const long = Math.hypot(dx, dy) || 1;
+      const off = at * width + (noise(x + at * 90, y) - 0.5) * width * 0.12;
+      const [px, py] = [x - (dy / long) * off, y + (dx / long) * off];
+      if (i) context.lineTo(px, py);
+      else context.moveTo(px, py);
+    });
+    context.stroke();
+  }
+  context.restore();
+}
+
 /** 수채화 한 번 칠하기 */
 function wash(context: CanvasRenderingContext2D, item: StrokeItem, color: string) {
   context.globalAlpha = LAYER_ALPHA;
@@ -268,6 +293,14 @@ export function render(canvas: HTMLCanvasElement, items: Item[], logicalWidth: n
         continue;
       }
       context.fillStyle = item.tool === 'pencil' ? grainFill(context, item.grain ?? 'hb', color, item.size) : color;
+      if (item.tool === 'pencil' && item.grain === 'crayon') {
+        // 한 겹 옅게 칠하고 결을 더해, 겹쳐 칠할수록 빈틈이 메워지게 한다.
+        context.globalAlpha = 0.72;
+        context.fill(pathFor(item));
+        streaks(context, item);
+        context.globalAlpha = 1;
+        continue;
+      }
       context.fill(pathFor(item));
       // 4B는 테두리에 옅은 번짐을 한 겹 둘러 무른 심처럼 보이게 한다.
       if (item.tool === 'pencil' && item.grain === 'soft') {

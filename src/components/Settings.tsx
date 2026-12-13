@@ -15,7 +15,8 @@ import { ColorPicker } from './ColorPicker';
 
 const SKINS: [Prefs['skin'], string][] = [
   ['basic', '기본'],
-  ['paper', '종이 질감'],
+  ['paper', '종이'],
+  ['kraft', '크라프트지'],
 ];
 
 /** 테마 색 창의 기본색 */
