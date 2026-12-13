@@ -1,7 +1,7 @@
 // 8공 스티커 다이어리. 놓인 자리에서 펼쳐지고, 펼친 채로 다이어리에 붙인다.
 import { pickFile } from '../store/files';
 import type { Dock } from './book/BookShell';
-import { Bookmark, Frame, ImagePlus, Pencil, Scissors, Trash2 } from 'lucide-react';
+import { Bookmark, ImagePlus, Pencil, Trash2 } from 'lucide-react';
 import { useRef, useState, useSyncExternalStore } from 'react';
 import { COVERS, CoverFill } from '../covers';
 import { ALL_PAGES, PAGE_NO } from '../decor/catalog';
@@ -297,6 +297,16 @@ export function StickerBinder({ spot, onMove, cover, onCover, marks, onMarks, or
             <Bookmark size={18} fill={mark?.color ?? 'none'} aria-hidden />
           </button>
         </header>
+        {leaf.kind === 'mine' && (
+          <div className="mine-tools">
+            <button onClick={() => setMaking('')}>스티커 만들기</button>
+            <button onClick={() => addImage('sticker')}>그림 넣기</button>
+            <button aria-pressed={framed} onClick={() => setFramed(!framed)}>
+              사진 프레임
+              <small>{framed ? 'ON' : 'OFF'}</small>
+            </button>
+          </div>
+        )}
         {leaf.kind === 'cover' ? (
           <div className="covers">
             {leaf.ids.map((id) =>
@@ -316,25 +326,6 @@ export function StickerBinder({ spot, onMove, cover, onCover, marks, onMarks, or
             {leaf.ids.map((id) =>
               leaf.kind === 'art' || names.has(id) ? sticker(leaf, id, id, names.get(id)!) : sticker(leaf, id, leaf.kind === 'mine' && framed ? `frame:${id}` : id, leaf.name, id),
             )}
-          </div>
-        )}
-        {leaf.kind === 'mine' && (
-          <div className="mine-tools">
-            <button onClick={() => setMaking('')}>
-              <Scissors size={18} aria-hidden />
-              스티커 만들기
-              <small>누끼</small>
-            </button>
-            <button onClick={() => addImage('sticker')}>
-              <ImagePlus size={18} aria-hidden />
-              그림 넣기
-              <small>사진 그대로</small>
-            </button>
-            <button aria-pressed={framed} onClick={() => setFramed(!framed)}>
-              <Frame size={18} aria-hidden />
-              사진 프레임
-              <small>{framed ? 'ON' : 'OFF'}</small>
-            </button>
           </div>
         )}
       </section>
