@@ -27,7 +27,7 @@ export const TEXTURES: Record<Grain, Texture> = {
   // 색연필: 빈틈이 숭숭하고 가장자리가 거친 알갱이 선
   color: { holes: 0.3, alpha: [0.45, 0.9], dot: 1.6, rough: 1.2, width: 1.7, thick: 0.9 },
   // 수채화: 넓은 붓에 얼룩진 옅은 물감. 겹칠수록 진해진다.
-  water: { holes: 0, alpha: [0.25, 1], dot: 2.5, rough: 2.2, width: 3.6 },
+  water: { holes: 0, alpha: [0.08, 1], dot: 2.5, rough: 2.2, width: 3.6 },
   // 크레파스: 결 무늬를 쓰지 않고 crayon.ts의 무늬로 그린다. 여기서는 굵기만 쓴다.
   crayon: { holes: 0, alpha: [1, 1], dot: 1, rough: 0, width: 3 },
 };
@@ -81,7 +81,9 @@ function tile(grain: Grain, color: string): HTMLCanvasElement {
     for (let x = 0; x < 128; x++) {
       if (noise(x, y) < holes) continue;
       // 수채화의 진하기는 점이 아니라 넓은 얼룩으로 변한다.
-      const shade = grain === 'water' ? tooth(x, y, 16) * 0.85 + noise(y + 500, x) * 0.15 : noise(y + 500, x);
+      // 큰 얼룩과 작은 얼룩을 겹치고 대비를 높여, 물이 고인 자리와 마른 자리가 나뉘게 한다.
+      const blot = (tooth(x, y, 32) * 0.65 + tooth(x + 41, y + 17, 8) * 0.35 - 0.5) * 1.9 + 0.5;
+      const shade = grain === 'water' ? Math.max(0, Math.min(1, blot * 0.92 + noise(y + 500, x) * 0.08)) : noise(y + 500, x);
       context.globalAlpha = alpha[0] + (alpha[1] - alpha[0]) * shade;
       context.fillRect(x, y, 1, 1);
     }

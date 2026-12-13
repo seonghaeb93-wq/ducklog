@@ -5,8 +5,8 @@ import { noise } from './grain';
 export type Ring = number[][];
 
 /** 겹쳐 칠하는 횟수와 한 겹의 진하기 */
-export const LAYERS = 12;
-export const LAYER_ALPHA = 0.075;
+export const LAYERS = 9;
+export const LAYER_ALPHA = 0.1;
 
 /** 점 사이가 spacing쯤 되게 테두리를 고르게 다시 찍는다 */
 function resample(ring: Ring, spacing: number): Ring {
@@ -46,5 +46,5 @@ function deform(ring: Ring, amount: number, seed: number): Ring {
 export function washLayers(outline: Ring, width: number): Ring[] {
   if (outline.length < 3) return [];
   const base = deform(resample(outline, Math.max(4, width * 0.55)), 0.5, 1);
-  return Array.from({ length: LAYERS }, (_, layer) => deform(deform(base, 0.6, layer * 2 + 3), 0.5, layer * 2 + 4));
+  return Array.from({ length: LAYERS }, (_, layer) => deform(deform(deform(base, 0.55, layer * 2 + 3), 0.45, layer * 2 + 4), 0.35, layer * 3 + 40));
 }

@@ -38,7 +38,7 @@ export function WriterIcon({ kind }: { kind: string }) {
         <>
           <path d={BODY} />
           <path d={WOOD} />
-          <path d="M12 3l2.900 7h-5.800Z" fill="#e8515a" stroke="#e8515a" />
+          <path d="M12 3l2.900 7h-5.800Z" fill="currentColor" />
           <path d="M10.330 17.500V43M13.670 17.500V43" strokeWidth={1.200} />
         </>
       )}

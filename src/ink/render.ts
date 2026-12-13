@@ -2,6 +2,7 @@ import { getStroke } from 'perfect-freehand';
 import type { Item, Point, StrokeItem } from '../tools/types';
 import { nibPoints } from './fountain';
 import { inkFor } from './night';
+import { appended } from './redraw';
 import { TEXTURES, fineness, grainFill, noise, seedOf, strokeMood } from './grain';
 import { LAYER_ALPHA, washLayers } from './wash';
 import { CRAYON_DOT, crayonTile } from './crayon';
@@ -164,11 +165,49 @@ function crayon(context: CanvasRenderingContext2D, item: StrokeItem, color: stri
   context.restore();
 }
 
-/** 수채화 한 번 칠하기 */
+/** 마른 수채화처럼 가장자리에 몰린 물감의 진하기 */
+const RIM_ALPHA = 0.38;
+let rimSet: Record<'mask' | 'inner', HTMLCanvasElement> | null = null;
+
+/** 칠한 모양의 바깥 테두리만 한 번 더 진하게 올린다. 획이 스스로 겹친 안쪽에는 테두리가 생기지 않는다. */
+function rim(context: CanvasRenderingContext2D, item: StrokeItem, color: string, shape: Path2D) {
+  const matrix = context.getTransform();
+  const box = washBox(item);
+  const x0 = Math.max(0, Math.floor(box.left * matrix.a + matrix.e));
+  const y0 = Math.max(0, Math.floor(box.top * matrix.d + matrix.f));
+  const w = Math.min(context.canvas.width, Math.ceil(box.right * matrix.a + matrix.e)) - x0;
+  const h = Math.min(context.canvas.height, Math.ceil(box.bottom * matrix.d + matrix.f)) - y0;
+  if (w <= 0 || h <= 0) return;
+  const { mask, inner } = (rimSet ??= { mask: document.createElement('canvas'), inner: document.createElement('canvas') });
+  for (const canvas of [mask, inner]) [canvas.width, canvas.height] = [w, h];
+  const paint = mask.getContext('2d')!;
+  paint.setTransform(matrix.a, 0, 0, matrix.d, matrix.e - x0, matrix.f - y0);
+  paint.fillStyle = color;
+  paint.fill(shape);
+  // 사방으로 조금 민 것과 겹치는 부분이 속이다. 속을 덜어 내면 테두리만 남는다.
+  const depth = Math.max(1, Math.min(2.4, item.size * 0.3) * matrix.a);
+  const core = inner.getContext('2d')!;
+  core.drawImage(mask, 0, 0);
+  core.globalCompositeOperation = 'destination-in';
+  for (const [dx, dy] of [[depth, 0], [-depth, 0], [0, depth], [0, -depth]]) core.drawImage(mask, dx, dy);
+  paint.setTransform(1, 0, 0, 1, 0, 0);
+  paint.globalCompositeOperation = 'destination-out';
+  paint.drawImage(inner, 0, 0);
+  context.save();
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.globalAlpha = RIM_ALPHA;
+  context.drawImage(mask, x0, y0);
+  context.restore();
+}
+
+/** 수채화 한 번 칠하기: 옅게 겹겹이 칠하고, 마르면서 생기는 진한 테두리를 두른다 */
 function wash(context: CanvasRenderingContext2D, item: StrokeItem, color: string) {
+  const layers = washFor(item);
   context.globalAlpha = LAYER_ALPHA;
-  context.fillStyle = grainFill(context, 'water', color, item.size);
-  washFor(item).forEach((layer) => context.fill(layer));
+  // 얼룩은 획마다 다른 자리에서 시작한다.
+  context.fillStyle = grainFill(context, 'water', color, item.size, seedOf(item.id));
+  layers.forEach((layer) => context.fill(layer));
+  if (layers.length) rim(context, item, color, layers[0]);
 }
 
 /** 번짐 계산에 쓰는 작업용 캔버스. 처음 쓸 때 만든다. */
@@ -268,21 +307,32 @@ function washOver(context: CanvasRenderingContext2D, canvas: HTMLCanvasElement, 
   context.restore();
 }
 
+/** 캔버스마다 마지막으로 그린 것 */
+const drawn = new WeakMap<HTMLCanvasElement, { key: string; items: Item[] }>();
+/** 화면에서 벗어났다 오면 캔버스가 비어 있을 수 있어 처음부터 다시 그린다 */
+let shown = 0;
+globalThis.document?.addEventListener('visibilitychange', () => shown++);
+
 /** pad는 왼쪽·오른쪽에 더 있는 여백. 좌표 0은 그만큼 안쪽이다. */
 export function render(canvas: HTMLCanvasElement, items: Item[], logicalWidth: number, pad = 0, night = false) {
   const context = canvas.getContext('2d');
   if (!context) return;
+  const key = `${canvas.width} ${canvas.height} ${logicalWidth} ${pad} ${night} ${shown}`;
+  const last = drawn.get(canvas);
+  // 획이 더해지기만 했으면 있는 그림 위에 새 획만 그린다.
+  const added = last?.key === key ? appended(last.items, items) : null;
+  drawn.set(canvas, { key, items });
   context.setTransform(1, 0, 0, 1, 0, 0);
-  context.clearRect(0, 0, canvas.width, canvas.height);
+  if (!added) context.clearRect(0, 0, canvas.width, canvas.height);
   const scale = canvas.width / (logicalWidth + pad * 2);
   context.setTransform(scale, 0, 0, scale, pad * scale, 0);
 
   /** 지금까지 칠한 수채화 */
-  const laid: StrokeItem[] = [];
+  const laid: StrokeItem[] = added ? last!.items.filter((item): item is StrokeItem => item.type === 'stroke' && item.tool === 'pencil' && item.grain === 'water') : [];
   // 형광펜을 먼저 칠해 글씨가 위에 오게 한다.
   for (const highlight of [true, false]) {
     context.globalAlpha = highlight ? 0.4 : 1;
-    for (const item of items) {
+    for (const item of added ?? items) {
       if (item.type !== 'stroke' || (item.tool === 'highlighter') !== highlight) continue;
       context.globalAlpha = highlight ? 0.4 : 1;
       const color = inkFor(item.color, night);
