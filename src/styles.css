@@ -382,7 +382,8 @@ main > header {
   position: absolute;
   display: flex;
   gap: 4px;
-  transform: translateY(-20%);
+  /* 점선 테두리 안쪽, 오른쪽 위 */
+  transform: translateY(4px);
 }
 
 .panel-buttons button {
