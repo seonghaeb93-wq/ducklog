@@ -1,61 +1,36 @@
-// 크레파스: 손으로 칠한 크레파스처럼, 가늘게 끊기는 왁스 결 여러 가닥을 획 방향으로 겹쳐 긋는다.
-// 가닥의 자리와 끊기는 곳은 획마다 달라서, 덧칠하거나 이어 그려도 같은 무늬가 되풀이되지 않는다.
-import type { Point } from '../tools/types';
-import { noise } from './grain';
+// 크레파스: 실제 크레파스 그림처럼, 진하게 꽉 찬 색에 종이 결의 잔 흰 틈이 있고 가장자리는 알갱이가 흩어진다.
+// 결 무늬는 획마다 다른 자리에서 시작해서, 덧칠하면 틈이 메워지고 이어 그려도 같은 무늬가 되풀이되지 않는다.
+import { noise, tooth } from './grain';
 
-const STRANDS = 13;
-
-/** 몇 걸음에 걸쳐 부드럽게 바뀌는 0~1 값 */
-function drift(seed: number, lane: number, at: number): number {
-  const i = Math.floor(at);
-  const t = at - i;
-  return noise(seed + i, lane) * (1 - t) + noise(seed + i + 1, lane) * t;
+/** 결 무늬의 점 하나가 칠해지는 진하기. edge는 가장자리에 흩어지는 알갱이 */
+export function crayonInk(x: number, y: number, edge: boolean): number {
+  // 종이의 오목한 자리(몇 점 크기의 얼룩)에는 왁스가 묻지 않는다.
+  const paper = tooth(x, y, 2) * 0.62 + noise(x + 311, y + 97) * 0.38;
+  if (edge) return paper > 0.6 ? 1 : 0;
+  return paper < 0.27 ? 0 : paper < 0.36 ? 0.55 : 1;
 }
 
-/** 획을 따라 같은 간격으로 놓은 [x, y, 진행 방향 x, y]. 앞부분은 점이 늘어도 바뀌지 않는다. */
-function walk(points: Point[], gap: number): [number, number, number, number][] {
-  const spots: [number, number, number, number][] = [];
-  let walked = 0;
-  for (let i = 1; i < points.length; i++) {
-    const [from, to] = [points[i - 1], points[i]];
-    const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
-    if (!length) continue;
-    const [dx, dy] = [(to[0] - from[0]) / length, (to[1] - from[1]) / length];
-    for (let at = gap - walked; at <= length; at += gap) spots.push([from[0] + dx * at, from[1] + dy * at, dx, dy]);
-    walked = (walked + length) % gap;
+/** 결 무늬 점 하나의 크기(페이지 좌표) */
+export const CRAYON_DOT = 0.9;
+
+const tiles = new Map<string, HTMLCanvasElement>();
+
+export function crayonTile(color: string, edge: boolean): HTMLCanvasElement {
+  const key = `${color} ${edge}`;
+  let canvas = tiles.get(key);
+  if (canvas) return canvas;
+  canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const context = canvas.getContext('2d')!;
+  context.fillStyle = color;
+  for (let y = 0; y < 128; y++) {
+    for (let x = 0; x < 128; x++) {
+      const ink = crayonInk(x, y, edge);
+      if (!ink) continue;
+      context.globalAlpha = ink;
+      context.fillRect(x, y, 1, 1);
+    }
   }
-  // 점 하나를 콕 찍은 것
-  if (!spots.length) return [[points[0][0], points[0][1], 1, 0], [points[0][0] + 0.1, points[0][1], 1, 0]];
-  return [[points[0][0], points[0][1], spots[0][2], spots[0][3]], ...spots];
-}
-
-export interface Strand {
-  /** 굵기에 대한 비율이 아닌 실제 선 굵기 */
-  width: number;
-  /** 끊긴 곳에서 나뉜 선 조각들 */
-  runs: [number, number][][];
-}
-
-export function crayonStrands(points: Point[], width: number, seed: number): Strand[] {
-  const spots = walk(points, Math.max(1, width * 0.16));
-  return Array.from({ length: STRANDS }, (_, lane) => {
-    const random = (n: number) => noise(seed + n * 31, lane * 17 + n);
-    // 가운데는 촘촘하고 바깥 가닥은 조금 벗어난다.
-    const home = (lane + random(1)) / STRANDS - 0.5;
-    const edge = Math.abs(home) * 2;
-    const runs: Strand['runs'] = [];
-    let run: [number, number][] = [];
-    spots.forEach(([x, y, dx, dy], k) => {
-      // 종이에 왁스가 덜 묻은 자리에서 끊긴다. 바깥 가닥일수록 자주.
-      if (drift(seed + lane * 101, 5, k * 0.45) < 0.2 + edge * 0.18) {
-        if (run.length > 1) runs.push(run);
-        run = [];
-        return;
-      }
-      const off = width * (home * 0.86 + (drift(seed + lane * 53, 9, k * 0.3) - 0.5) * 0.2);
-      run.push([x - dy * off, y + dx * off]);
-    });
-    if (run.length > 1) runs.push(run);
-    return { width: width * (0.07 + random(2) * 0.08), runs };
-  });
+  tiles.set(key, canvas);
+  return canvas;
 }

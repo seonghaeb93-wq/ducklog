@@ -4,7 +4,7 @@ import { nibPoints } from './fountain';
 import { inkFor } from './night';
 import { TEXTURES, fineness, grainFill, noise, seedOf, strokeMood } from './grain';
 import { LAYER_ALPHA, washLayers } from './wash';
-import { crayonStrands } from './crayon';
+import { CRAYON_DOT, crayonTile } from './crayon';
 
 const paths = new WeakMap<StrokeItem, Path2D>();
 /** 수채화의 겹겹 */
@@ -136,38 +136,29 @@ function roughen(points: Point[], rough: number, seed: number): Point[] {
   });
 }
 
-const crayons = new WeakMap<StrokeItem, { core: Path2D; strands: { width: number; path: Path2D }[]; width: number }>();
+const crayons = new WeakMap<StrokeItem, Path2D>();
 
-/** 점들을 잇는 선 */
-function line(path: Path2D, spots: (readonly number[])[]) {
-  spots.forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y)));
-}
-
-/** 크레파스: 옅은 속을 깔고 그 위에 끊기는 왁스 결을 겹쳐 긋는다 */
+/** 크레파스: 가장자리에 알갱이를 흩뿌리고, 그 안을 결 있는 진한 색으로 채운다 */
 function crayon(context: CanvasRenderingContext2D, item: StrokeItem, color: string) {
-  let shape = crayons.get(item);
-  if (!shape) {
-    const width = item.size * TEXTURES.crayon.width * (item.shape ? (item.weight ?? 1) : 1);
-    const core = new Path2D();
-    line(core, item.points.length > 1 ? item.points : [item.points[0], [item.points[0][0] + 0.1, item.points[0][1]]]);
-    const strands = crayonStrands(item.points, width, seedOf(item.id)).map((strand) => {
-      const path = new Path2D();
-      strand.runs.forEach((run) => line(path, run));
-      return { width: strand.width, path };
-    });
-    shape = { core, strands, width };
-    crayons.set(item, shape);
+  const width = item.size * TEXTURES.crayon.width * (item.shape ? (item.weight ?? 1) : 1);
+  const seed = seedOf(item.id);
+  let path = crayons.get(item);
+  if (!path) {
+    // 테두리가 자로 그은 듯하지 않게 선을 잘게 흔든다.
+    const points = roughen(item.points.length > 1 ? item.points : [item.points[0], [item.points[0][0] + 0.1, item.points[0][1], item.points[0][2]]], width * 0.06, seed);
+    path = new Path2D();
+    points.forEach(([x, y], i) => (i ? path!.lineTo(x, y) : path!.moveTo(x, y)));
+    crayons.set(item, path);
   }
   context.save();
-  context.strokeStyle = color;
   context.lineCap = 'round';
   context.lineJoin = 'round';
-  context.globalAlpha = 0.34;
-  context.lineWidth = shape.width * 0.66;
-  context.stroke(shape.core);
-  context.globalAlpha = 0.78;
-  for (const { width, path } of shape.strands) {
-    context.lineWidth = width;
+  for (const edge of [true, false]) {
+    const pattern = context.createPattern(crayonTile(color, edge), 'repeat');
+    // 획마다, 겹마다 다른 자리의 결을 쓴다.
+    pattern?.setTransform(new DOMMatrix().translate(noise(seed, edge ? 3 : 5) * 128, noise(seed, edge ? 7 : 9) * 128).rotate((seed % 4) * 90).scale(CRAYON_DOT));
+    context.strokeStyle = pattern ?? color;
+    context.lineWidth = width * (edge ? 1.18 : 0.92);
     context.stroke(path);
   }
   context.restore();

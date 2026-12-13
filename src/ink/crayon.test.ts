@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import type { Point } from '../tools/types';
-import { crayonStrands } from './crayon';
-import { seedOf } from './grain';
+import { crayonInk } from './crayon';
 
-const line = Array.from({ length: 20 }, (_, i): Point => [i * 5, 0, 0.5]);
+const share = (edge: boolean, painted: (ink: number) => boolean) => {
+  let count = 0;
+  for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) if (painted(crayonInk(x, y, edge))) count++;
+  return count / (128 * 128);
+};
 
-describe('크레파스', () => {
-  it('긋는 동안 점이 늘어도 앞에 그은 결은 그대로다', () => {
-    const early = crayonStrands(line.slice(0, 10), 16, 7).flatMap((strand) => strand.runs.flat());
-    const full = crayonStrands(line, 16, 7).flatMap((strand) => strand.runs.flat());
-    for (const spot of early) expect(full).toContainEqual(spot);
+describe('크레파스 결', () => {
+  it('속은 거의 꽉 차고 잔 틈만 있다', () => {
+    const holes = share(false, (ink) => ink === 0);
+    expect(holes).toBeGreaterThan(0.03);
+    expect(holes).toBeLessThan(0.15);
   });
-  it('같은 자리에 그어도 획마다 다른 모양이다', () => {
-    expect(crayonStrands(line, 16, seedOf('a'))).not.toEqual(crayonStrands(line, 16, seedOf('b')));
+  it('가장자리는 알갱이만 흩어진다', () => {
+    expect(share(true, (ink) => ink > 0)).toBeLessThan(0.4);
   });
 });

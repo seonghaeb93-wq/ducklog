@@ -28,7 +28,7 @@ export const TEXTURES: Record<Grain, Texture> = {
   color: { holes: 0.3, alpha: [0.45, 0.9], dot: 1.6, rough: 1.2, width: 1.7, thick: 0.9 },
   // 수채화: 넓은 붓에 얼룩진 옅은 물감. 겹칠수록 진해진다.
   water: { holes: 0, alpha: [0.25, 1], dot: 2.5, rough: 2.2, width: 3.6 },
-  // 크레파스: 결 무늬를 쓰지 않고 crayon.ts의 가닥으로 그린다. 여기서는 굵기만 쓴다.
+  // 크레파스: 결 무늬를 쓰지 않고 crayon.ts의 무늬로 그린다. 여기서는 굵기만 쓴다.
   crayon: { holes: 0, alpha: [1, 1], dot: 1, rough: 0, width: 3 },
 };
 
