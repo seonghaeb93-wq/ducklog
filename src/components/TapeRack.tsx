@@ -35,7 +35,7 @@ const order = (favorites: string[], own: string[]) => {
   return [...favorites.filter((id) => all.includes(id)), ...all.filter((id) => !favorites.includes(id))];
 };
 
-const PER_SHELF = 3;
+const PER_SHELF = 4;
 
 interface Props {
   /** 붙이는 중인 무늬 */

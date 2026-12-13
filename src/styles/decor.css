@@ -88,7 +88,7 @@
   justify-content: space-evenly;
   width: 118px;
   border-inline: 3px solid #96693a;
-  background: linear-gradient(#f4f4f4, #8d9299) 0 19px / 100% 4px no-repeat;
+  background: linear-gradient(#f4f4f4, #8d9299) 0 16px / 100% 4px no-repeat;
 }
 
 .shelf::after {
@@ -96,7 +96,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  top: 45px;
+  top: 38px;
   height: 6px;
   pointer-events: none;
   background: linear-gradient(135deg, #b9bec6 50%, #0000 51%) 0 0 / 5px 6px repeat-x, linear-gradient(225deg, #8d929b 50%, #0000 51%) 0 0 / 5px 6px repeat-x;
@@ -105,12 +105,18 @@
 
 .rack .roll {
   position: relative;
-  min-width: 32px;
-  width: 32px;
-  height: 58px;
+  /* 한 줄에 네 개가 걸리는 크기 */
+  min-width: 27px;
+  width: 27px;
+  height: 49px;
   padding: 0;
   border-radius: 6px;
   touch-action: pan-y;
+}
+
+.rack .roll svg {
+  width: 27px;
+  height: 49px;
 }
 
 .rack .roll[aria-pressed='true'] {
