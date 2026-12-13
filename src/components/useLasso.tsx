@@ -1,4 +1,4 @@
-// 올가미: 둘러서 고르고, 끌어 옮기고, 손잡이로 키우고 돌린다. 빈 곳을 꾹 누르면 붙여넣기.
+// 올가미: 둘러서 고르고, 끌어 옮기고, 손잡이로 키우고 돌린다. 빈 곳을 꾹 누르면 붙여넣기(다른 도구에서도).
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { boundsOf, extentOf, frameOf, gripsOf, itemsOf, pickInside, pull, reshapeItems, shiftItems, type Grip, type Measure, type Scope } from '../ink/lasso';
 import { pictureOf } from '../ink/stickerImage';
@@ -136,13 +136,18 @@ export function useLasso({ id, width, height, pad, unit, active, finger, tool, b
   function down(event: React.PointerEvent, point: Point): boolean {
     release();
     setPaste(null);
-    if (!active || !items) return false;
+    // 다른 도구에서 붙여넣은 것은 골라진 동안 그대로 끌고 키울 수 있다.
+    if ((!active && !picked.length) || !items) return false;
     const [x, y] = point;
     const area = boundsOf(items, picked, measure);
     const frame = area && frameOf(area, unit);
     const grip = frame && gripsOf(frame, unit).find(([, gx, gy]) => Math.hypot(x - gx, y - gy) <= 13 * unit)?.[0];
     const inFrame = !!frame && x >= frame.left && x <= frame.right && y >= frame.top && y <= frame.bottom;
     const mode = grip ?? (inFrame ? 'move' : 'loop');
+    if (!active && mode === 'loop') {
+      setPicked([]);
+      return false;
+    }
 
     if (mode === 'loop' && event.pointerType !== 'pen' && !finger) {
       setPicked([]);
@@ -316,7 +321,7 @@ export function useLasso({ id, width, height, pad, unit, active, finger, tool, b
                 run();
                 clear();
                 // 올가미를 고르기 전의 도구로 돌아간다.
-                onDone?.();
+                if (active) onDone?.();
               }}
             >
               {label}
@@ -362,5 +367,11 @@ export function useLasso({ id, width, height, pad, unit, active, finger, tool, b
     </>
   );
 
-  return { down, move, up, pinched, overlay };
+  /** 올가미가 아닌 도구에서 빈 곳을 꾹 눌렀을 때 */
+  function pasteAt(at: Point) {
+    setPicked([]);
+    setPaste({ at, list: false });
+  }
+
+  return { down, move, up, pinched, pasteAt, overlay };
 }

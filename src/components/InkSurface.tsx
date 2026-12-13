@@ -5,6 +5,8 @@ import { gestureRecent, hasBarrel, isApple, markPen, penRecent, setGrabbing } fr
 import { isNative } from '../store/standalone';
 import { render } from '../ink/render';
 import { DecorLayer } from '../decor/DecorShapes';
+import { extentOf, pickInside } from '../ink/lasso';
+import { clipboard } from '../store/clipboard';
 import { decorAt, handles, inside, isDecor, moved, reorder, resized } from '../decor/geometry';
 import { assets } from '../store/assets';
 import { store } from '../store/surfaces';
@@ -333,16 +335,31 @@ export function InkSurface({ id, width, height, pad = 0, brush, zoom = 1, finger
     editing.current = { pointerId, mode: 'move', item, x, y, next: null };
   }
 
+  /** 올가미가 아닌 도구로 빈 곳을 꾹 눌러 붙여넣을 수 있는지. 붙여넣을 것이 있고 누른 자리에 아무것도 없을 때 */
+  function canPaste(point: Point, current: Item[]): boolean {
+    if (brush.tool === lasso || !clipboard.list().length) return false;
+    const [x, y] = point;
+    const reach = 10 * unit;
+    const around: Point[] = [[x - reach, y - reach, 0], [x + reach, y - reach, 0], [x + reach, y + reach, 0], [x - reach, y + reach, 0]];
+    if (decorAt(current, x, y) || pickInside(current, around).length) return false;
+    return !current.some((item) => {
+      const area = item.type === 'text' ? extentOf(item) : null;
+      return !!area && x >= area.left && x <= area.right && y >= area.top && y <= area.bottom;
+    });
+  }
+
   /** 손가락으로 붙인 것을 그대로 누르고 있으면 그것을 고른다(쓰지 않는 손가락) */
-  function holdDecor(event: React.PointerEvent, [x, y]: Point, current: Item[]) {
+  function holdDecor(event: React.PointerEvent, point: Point, current: Item[]) {
     endPress();
+    const [x, y] = point;
     const item = decorAt(current, x, y);
-    if (!item) return;
+    if (!item && !canPaste(point, current)) return;
     const { pointerId, clientX, clientY } = event;
     const timer = window.setTimeout(() => {
       press.current = null;
       tap.current = null;
-      chooseByPress(item, pointerId, x, y);
+      if (item) chooseByPress(item, pointerId, x, y);
+      else lassoed.pasteAt(point);
     }, LONG_PRESS);
     press.current = { pointerId, x: clientX, y: clientY, timer };
   }
@@ -351,16 +368,21 @@ export function InkSurface({ id, width, height, pad = 0, brush, zoom = 1, finger
   function startPress(event: React.PointerEvent, point: Point, current: Item[]) {
     const [x, y] = point;
     const item = decorAt(current, x, y);
-    if (!item) return;
+    if (!item && !canPaste(point, current)) return;
     const { pointerId, clientX, clientY } = event;
     const timer = window.setTimeout(() => {
       press.current = null;
       const active = writing.current;
       if (active?.pointerId !== pointerId) return;
+      // 붙여넣기는 가만히 누른 때만. 작은 글씨를 천천히 쓰는 것과 헷갈리지 않게 한다.
+      if (!item && active.stroke.travel > 6) return;
       writing.current = null;
       clearTimeout(active.rest.timer);
       active.session.cancel();
-      chooseByPress(item, pointerId, x, y);
+      if (item) return chooseByPress(item, pointerId, x, y);
+      lastTap = null;
+      setGrabbing(false);
+      lassoed.pasteAt(point);
     }, LONG_PRESS);
     press.current = { pointerId, x: clientX, y: clientY, timer };
   }
@@ -449,7 +471,7 @@ export function InkSurface({ id, width, height, pad = 0, brush, zoom = 1, finger
     if (!writes) {
       tap.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, time: performance.now() };
       // 올가미 도구에서는 올가미가 꾹 누름을 맡는다. 두 손가락(확대)이면 그만둔다.
-      if (pointerType === 'touch' && !palm && items && brush.tool !== lasso && event.isPrimary) holdDecor(event, point, items);
+      if ((pointerType === 'touch' || (pointerType === 'mouse' && event.button === 0)) && !palm && items && brush.tool !== lasso && event.isPrimary) holdDecor(event, point, items);
       else if (!event.isPrimary) endPress();
       return;
     }
@@ -657,6 +679,9 @@ export function InkSurface({ id, width, height, pad = 0, brush, zoom = 1, finger
         width={width}
         height={height}
         pad={pad}
+        onHold={(at) => {
+          if (items && canPaste(at, items)) lassoed.pasteAt(at);
+        }}
         onChange={(change) => {
           const current = store.items(id);
           if (!current) return;

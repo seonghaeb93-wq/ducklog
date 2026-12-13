@@ -5,7 +5,7 @@ import { flushSync } from 'react-dom';
 import { tapOnlyCloses } from '../ink/dismiss';
 import { isBlank, sanitize } from '../text/html';
 import { newId } from '../tools/decor';
-import type { Item, TextItem } from '../tools/types';
+import type { Item, Point, TextItem } from '../tools/types';
 import { TextBar } from './TextBar';
 
 const WIDTH = 360;
@@ -28,15 +28,20 @@ interface Props {
   pad: number;
   /** 지금 저장된 목록에 변화를 줘서 저장한다 */
   onChange(change: (items: Item[]) => Item[]): void;
+  /** 빈 곳을 꾹 눌렀다(붙여넣기) */
+  onHold(point: Point): void;
 }
 
-export function TextLayer({ items, editable, scale, zoom, width, height, pad, onChange }: Props) {
+export function TextLayer({ items, editable, scale, zoom, width, height, pad, onChange, onHold }: Props) {
   const layer = useRef<HTMLDivElement>(null);
   /** 아직 저장하지 않은 새 상자. 글을 쓰면 저장한다. */
   const [fresh, setFresh] = useState<TextItem | null>(null);
   /** 지금 고치는 상자 */
   const [active, setActive] = useState<string | null>(null);
   const tap = useRef<{ x: number; y: number; closes: boolean } | null>(null);
+  const hold = useRef(0);
+  const release = () => clearTimeout(hold.current);
+  useEffect(() => release, []);
 
   const saved = (items ?? []).filter((item): item is TextItem => item.type === 'text');
   const boxes = fresh && !saved.some((box) => box.id === fresh.id) ? [...saved, fresh] : saved;
@@ -104,6 +109,14 @@ export function TextLayer({ items, editable, scale, zoom, width, height, pad, on
           tap.current = event.target === layer.current ? { x: event.clientX, y: event.clientY, closes: tapOnlyCloses() } : null;
           // 손가락·펜은 뗀 뒤에 마우스 신호가 따라와 방금 준 초점을 뺏는다. 그 신호를 막는다.
           if (tap.current) event.preventDefault();
+          release();
+          if (!tap.current) return;
+          const at = point(event);
+          hold.current = window.setTimeout(() => {
+            // 꾹 누른 손을 떼는 것으로는 글상자를 만들지 않는다.
+            tap.current = null;
+            onHold([at.x, at.y, 0.5]);
+          }, 550);
         },
         // 글 바깥(빈 곳·테두리)을 누른 것이 글의 초점을 가져가지 않게 한다.
         onMouseDown: (event: React.MouseEvent) => {
@@ -113,9 +126,15 @@ export function TextLayer({ items, editable, scale, zoom, width, height, pad, on
         onClick: () => {
           if (active) focus(active);
         },
-        onPointerMove: (event: React.PointerEvent) => event.stopPropagation(),
+        onPointerMove: (event: React.PointerEvent) => {
+          event.stopPropagation();
+          const from = tap.current;
+          if (from && Math.hypot(event.clientX - from.x, event.clientY - from.y) > 10) release();
+        },
+        onPointerCancel: release,
         onPointerUp: (event: React.PointerEvent) => {
           event.stopPropagation();
+          release();
           const from = tap.current;
           tap.current = null;
           if (!from || Math.hypot(event.clientX - from.x, event.clientY - from.y) > 10) return;
