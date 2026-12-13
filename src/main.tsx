@@ -5,6 +5,7 @@ import { assets } from './store/assets';
 import './store/install';
 import { store } from './store/surfaces';
 import './styles/base.css';
+import './styles/color.css';
 import './styles/book.css';
 import './styles/decor.css';
 import './styles/binder.css';
