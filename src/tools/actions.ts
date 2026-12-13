@@ -36,7 +36,7 @@ export const finger: ActionTool = {
 export const mouse: ActionTool = {
   kind: 'action',
   id: 'mouse',
-  label: '마우스로 쓰기',
+  label: '마우스 모드',
   icon: Mouse,
   group: 'settings',
   run: (app) => app.toggleMouse(),

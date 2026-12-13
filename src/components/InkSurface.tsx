@@ -55,8 +55,6 @@ interface Props {
   outlet?: Outlet;
   /** 올가미가 필기 말고 글·스티커도 고르는지 */
   lassoWith?: { text: boolean; decor: boolean };
-  /** 마우스 왼쪽 단추로도 쓴다 */
-  mouse?: boolean;
   /** 손가락(또는 마우스 클릭)으로 누른 위치 */
   onTap?(x: number, y: number): void;
   className?: string;
@@ -91,7 +89,7 @@ interface Writing {
   rest: { x: number; y: number; time: number; timer: number };
 }
 
-export function InkSurface({ id, width, height, pad = 0, brush, zoom = 1, finger = false, onUndo, tapUndo = true, shapeFix = true, onPlaced, onTap, mouse = false, night = false, readOnly = false, lassoWith = { text: false, decor: false }, outlet, className, style, children }: Props) {
+export function InkSurface({ id, width, height, pad = 0, brush, zoom = 1, finger = false, onUndo, tapUndo = true, shapeFix = true, onPlaced, onTap, night = false, readOnly = false, lassoWith = { text: false, decor: false }, outlet, className, style, children }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const inkCanvas = useRef<HTMLCanvasElement>(null);
@@ -411,8 +409,7 @@ export function InkSurface({ id, width, height, pad = 0, brush, zoom = 1, finger
     const palm = pointerType === 'touch' && penRecent();
     const placing = !!brush.tool.anyPointer && !palm && (pointerType !== 'mouse' || event.button === 0);
     const fingerWrites = finger && pointerType === 'touch' && !palm;
-    const mouseWrites = mouse && pointerType === 'mouse' && event.button === 0;
-    const writes = placing || ((pointerType === 'pen' || fingerWrites || mouseWrites) && !brush.tool.anyPointer);
+    const writes = placing || ((pointerType === 'pen' || fingerWrites) && !brush.tool.anyPointer);
     // 손바닥이 먼저 닿아 그리던 것이 있어도 펜이 먼저다.
     if (pointerType === 'pen' && writing.current && !writing.current.pen) {
       endPress();
@@ -459,7 +456,7 @@ export function InkSurface({ id, width, height, pad = 0, brush, zoom = 1, finger
 
     // 버튼(또는 지우개 끝)을 접촉 신호로 알려 주는 기기에서는 바로 지우개
     const penButton = hasBarrel(event);
-    if (brush.tool.anyPointer || fingerWrites || mouseWrites) setGrabbing(true);
+    if (brush.tool.anyPointer || fingerWrites) setGrabbing(true);
     const session = startSession(penButton ? eraser : brush.tool, point, pointerType !== 'pen', items);
     writing.current = {
       pointerId: event.pointerId,
@@ -521,8 +518,8 @@ export function InkSurface({ id, width, height, pad = 0, brush, zoom = 1, finger
       lastTap = null;
       return;
     }
-    // 손가락·마우스로 쓸 때도 날짜를 톡 누르면 고른다.
-    if (!pen && (finger || mouse) && lifted && onTap && !brush.tool.anyPointer && isTap(stroke)) {
+    // 손가락으로 쓸 때도 날짜를 톡 누르면 고른다.
+    if (!pen && finger && lifted && onTap && !brush.tool.anyPointer && isTap(stroke)) {
       session.cancel();
       const [tx, ty] = toPoint({ clientX: stroke.x, clientY: stroke.y });
       onTap(tx, ty);
@@ -575,7 +572,6 @@ export function InkSurface({ id, width, height, pad = 0, brush, zoom = 1, finger
     unit,
     active: brush.tool === lasso,
     finger,
-    mouse,
     tool: brush.tool,
     box,
     items,

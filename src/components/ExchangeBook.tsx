@@ -33,7 +33,8 @@ export interface InkSettings {
   tapUndo: boolean;
   shapeFix: boolean;
   finger: boolean;
-  mouse: boolean;
+  /** 마우스 모드: 누르고 넘기기만 하고 쓰지 않는다 */
+  pointing: boolean;
   night: boolean;
   onUndo(): void;
   onPlaced?(): void;
@@ -254,7 +255,7 @@ export function ExchangeBook({ onRemove, slot, name: title, spot, onMove, cover,
       setDropping(false);
     },
     // 펜(또는 쓰기로 켠 손가락·마우스)으로 필기 칸을 누르면 쓰는 것이다. 책장은 단추와 장 고르기로 넘긴다.
-    noSwipe: (event) => !!(event.target as Element).closest('.xsheet') && (event.pointerType === 'pen' || ink.finger || (ink.mouse && event.pointerType === 'mouse')),
+    noSwipe: (event) => !!(event.target as Element).closest('.xsheet') && !ink.pointing && (event.pointerType === 'pen' || ink.finger),
   });
 
   const pinch = usePinch(shell.view === 'open');
@@ -504,7 +505,7 @@ export function ExchangeBook({ onRemove, slot, name: title, spot, onMove, cover,
           </button>
         </header>
         <Fit ratio={SHEET.width / SHEET.height}>
-          <InkSurface key={page.id} id={surfaceOf(page.id)} width={SHEET.width} height={SHEET.height} className="xink" readOnly={!editable} zoom={pinch.settled} {...ink}>
+          <InkSurface key={page.id} id={surfaceOf(page.id)} width={SHEET.width} height={SHEET.height} className="xink" readOnly={!editable || ink.pointing} zoom={pinch.settled} {...ink}>
             <rect width={SHEET.width} height={SHEET.height} fill={paper} />
             <Lines line="#e6dccb" />
           </InkSurface>

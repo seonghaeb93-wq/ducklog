@@ -67,6 +67,14 @@ button[aria-pressed='true'] {
   background: #0000001a;
 }
 
+/* 마우스 모드에서 못 쓰는 것 */
+.toolbar > [inert],
+main.pointing .floating.rack {
+  opacity: 0.3;
+  filter: grayscale(1);
+  pointer-events: none;
+}
+
 button:disabled {
   opacity: 0.3;
   cursor: default;

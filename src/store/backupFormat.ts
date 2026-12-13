@@ -45,7 +45,7 @@ export interface Prefs {
   sheetColors: (string | null)[];
   /** 손가락으로도 쓰기. 기본은 끔 */
   finger: boolean;
-  /** 마우스로 쓰기(웹에서만) */
+  /** 마우스 모드: 누르고 넘기기만 한다(웹에서만) */
   mouse: boolean;
   /** 다크 모드. 속지는 그대로 두고 바깥과 창만 어둡게 */
   dark: boolean;

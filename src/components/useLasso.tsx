@@ -33,7 +33,6 @@ interface Options {
   active: boolean;
   /** 손가락도 펜처럼 두를지 */
   finger: boolean;
-  mouse: boolean;
   /** 도구가 바뀌면 고른 것을 놓는다 */
   tool: unknown;
   box: RefObject<HTMLDivElement | null>;
@@ -61,7 +60,7 @@ interface Dragging {
   out?: boolean;
 }
 
-export function useLasso({ id, width, height, pad, unit, active, finger, mouse, tool, box, items, draft, setDraft, toPoint, scope, measure, onHoldDecor, outlet }: Options) {
+export function useLasso({ id, width, height, pad, unit, active, finger, tool, box, items, draft, setDraft, toPoint, scope, measure, onHoldDecor, outlet }: Options) {
   /** 칸 밖으로 끌고 나간 동안 따로 그려 보이는 것. 칸의 그림은 칸 밖이 잘린다 */
   const [away, setAway] = useState<Item[] | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
@@ -122,7 +121,7 @@ export function useLasso({ id, width, height, pad, unit, active, finger, mouse, 
     const inFrame = !!frame && x >= frame.left && x <= frame.right && y >= frame.top && y <= frame.bottom;
     const mode = grip ?? (inFrame ? 'move' : 'loop');
 
-    if (mode === 'loop' && event.pointerType !== 'pen' && !finger && !(mouse && event.pointerType === 'mouse')) {
+    if (mode === 'loop' && event.pointerType !== 'pen' && !finger) {
       setPicked([]);
       startHold(event, point);
       return false;
@@ -130,7 +129,7 @@ export function useLasso({ id, width, height, pad, unit, active, finger, mouse, 
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
     // 손가락으로 두를 때 화면이 같이 밀리지 않게
-    if (finger || (mouse && event.pointerType === 'mouse')) setGrabbing(true);
+    if (finger) setGrabbing(true);
     drag.current = { pointerId: event.pointerId, mode, from: point, points: [point], items, ids: picked, next: null };
     if (mode === 'loop') {
       setPicked([]);

@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, PenTool, Pencil } from 'lucide-react';
-import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { tools } from '../tools';
 import { levelOf, sizeAt } from '../tools/sizes';
 import type { AppActions, PointerTool } from '../tools/types';
@@ -39,6 +39,11 @@ export function Toolbar({ app, current, color, size, palette, variant, onVariant
   /** 도구 아래 작은 창의 위치. null이면 닫힘 */
   const [menu, setMenu] = useState<{ top: number; left: number } | null>(null);
   const popup = useRef<HTMLDivElement>(null);
+  // 마우스 모드에서는 data-keep이 없는 것을 모두 회색으로 잠근다.
+  const bar = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    for (const child of bar.current?.children ?? []) (child as HTMLElement).inert = app.mouse && !child.hasAttribute('data-keep');
+  });
 
   // 바깥을 누르면 닫는다. 그 누름은 그대로 전달되어 바로 지울 수 있다.
   useEffect(() => {
@@ -142,8 +147,8 @@ export function Toolbar({ app, current, color, size, palette, variant, onVariant
 
   return (
     <>
-      <div className="toolbar">
-        <button title="도구 접기" aria-label="도구 접기" onClick={() => fold(true)}>
+      <div className="toolbar" ref={bar}>
+        <button data-keep title="도구 접기" aria-label="도구 접기" onClick={() => fold(true)}>
           <ChevronLeft size={18} aria-hidden />
         </button>
         {shown.map((tool, i) => (
@@ -157,6 +162,7 @@ export function Toolbar({ app, current, color, size, palette, variant, onVariant
             <button
               title={tool.label}
               aria-label={tool.label}
+              data-keep={tool.id === 'mouse' || tool.id === 'decorate' || undefined}
               aria-pressed={tool.kind === 'pointer' ? tool === current : tool.active?.(app)}
               data-popover-trigger={tool.kind === 'pointer' && tool.popover ? true : undefined}
               disabled={tool.kind === 'action' && tool.disabled?.(app)}
@@ -184,7 +190,7 @@ export function Toolbar({ app, current, color, size, palette, variant, onVariant
         {palette.length > 0 && <ColorPicker palette ink color={color} custom={!palette.includes(color)} onColor={onColor} />}
       </div>
 
-      {menu && current.popover && (
+      {menu && current.popover && !app.mouse && (
         <div ref={popup} className="tool-popover" role="dialog" aria-label={writing ? '필기도구' : current.label} style={menu}>
           {writing ? writers : <div>{variants}</div>}
           {current.popover === 'all' && <div>{sizes}</div>}

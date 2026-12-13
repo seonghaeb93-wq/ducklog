@@ -259,7 +259,7 @@ export function App() {
     openSettings: () => setSettingsOpen(true),
     finger: look.finger,
     toggleFinger: () => prefs.set({ finger: !look.finger }),
-    // 설치한 앱은 브라우저와 저장 공간을 함께 써도 마우스 필기를 켜지 않는다.
+    // 설치한 앱은 브라우저와 저장 공간을 함께 써도 마우스 모드를 켜지 않는다.
     mouse: look.mouse && !isApp,
     toggleMouse: () => prefs.set({ mouse: !look.mouse }),
   };
@@ -321,7 +321,9 @@ export function App() {
   };
 
   /** 어느 장의 표면에나 같은 것 */
-  const common = { brush, readOnly: locked, lassoWith: { text: look.lassoText, decor: look.lassoDecor }, tapUndo: look.tapUndo, shapeFix: look.shapeFix, finger: look.finger, mouse: look.mouse && !isApp, night, onUndo: actions.undo, onPlaced: tool === sticker ? stopDecorating : undefined };
+  /** 마우스 모드에서는 누르고 넘기기만 한다 */
+  const pointing = look.mouse && !isApp;
+  const common = { brush, readOnly: locked || pointing, lassoWith: { text: look.lassoText, decor: look.lassoDecor }, tapUndo: look.tapUndo, shapeFix: look.shapeFix, finger: look.finger, night, onUndo: actions.undo, onPlaced: tool === sticker ? stopDecorating : undefined };
 
   const panel = (className: string, style?: CSSProperties) => {
     const large = className === 'large';
@@ -351,7 +353,7 @@ export function App() {
 
   return (
     <main
-      className={[isDocked(look.rack) ? 'rack-bottom' : 'rack-left', textured ? 'textured' : '', night ? 'night' : '', sheetColor(look.sheet) ? 'tinted' : ''].join(' ').trim() || undefined}
+      className={[isDocked(look.rack) ? 'rack-bottom' : 'rack-left', textured ? 'textured' : '', night ? 'night' : '', sheetColor(look.sheet) ? 'tinted' : '', pointing ? 'pointing' : ''].join(' ').trim() || undefined}
       style={{ background: look.dark ? '#47474d' : theme.desk, '--paper': theme.paper, '--accent': theme.accent, '--grain': grainImage } as CSSProperties}
     >
       <header>
@@ -515,7 +517,7 @@ export function App() {
           marks={diary.marks}
           onMarks={(marks) => diary.change({ marks })}
           // 교환일기 속지는 늘 흰 종이라 어두운 속지용 색 바꿈을 쓰지 않는다.
-          ink={{ brush, lassoWith: common.lassoWith, tapUndo: look.tapUndo, shapeFix: look.shapeFix, finger: look.finger, mouse: common.mouse, night: false, onUndo: actions.undo, onPlaced: common.onPlaced }}
+          ink={{ brush, lassoWith: common.lassoWith, tapUndo: look.tapUndo, shapeFix: look.shapeFix, finger: look.finger, pointing, night: false, onUndo: actions.undo, onPlaced: common.onPlaced }}
           paper="#fffdf8"
           onNotice={setNotice}
           onVisible={(ids) => setOpenIds((all) => ({ ...all, [diary.slot]: ids }))}
