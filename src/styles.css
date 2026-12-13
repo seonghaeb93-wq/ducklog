@@ -383,7 +383,7 @@ main > header {
   display: flex;
   gap: 4px;
   /* 점선 테두리 안쪽, 오른쪽 위 */
-  transform: translate(-5px, 8px);
+  transform: translateY(4px);
 }
 
 .panel-buttons button {
