@@ -212,6 +212,17 @@ export function ExchangeBook({ onRemove, slot, name: title, spot, onMove, cover,
   const picking = useRef<HTMLInputElement | null>(null);
   /** 열려 있는 ⋯ 메뉴가 있는 장 */
   const [menu, setMenu] = useState<string | null>(null);
+  // 메뉴와 ⋯ 단추 밖을 누르면 닫는다.
+  useEffect(() => {
+    if (!menu) return;
+    const cancel = (event: PointerEvent) => {
+      if ((event.target as Element).closest('.xfoot')) return;
+      setMenu(null);
+      setSure(null);
+    };
+    document.addEventListener('pointerdown', cancel, true);
+    return () => document.removeEventListener('pointerdown', cancel, true);
+  }, [menu]);
   /** 한 번 더 눌러야 하는 확인 단계 */
   const [sure, setSure] = useState<'send' | 'remove' | null>(null);
   /** 새 장에 적을 날짜. 처음에는 오늘 */
@@ -333,7 +344,7 @@ export function ExchangeBook({ onRemove, slot, name: title, spot, onMove, cover,
         </button>
       ) : (
         <button className="chip" onClick={() => setDropping(true)}>
-          <Trash2 size={16} aria-hidden /> 삭제
+          <Trash2 size={16} aria-hidden /> 다이어리 삭제
         </button>
       )}
     </div>
