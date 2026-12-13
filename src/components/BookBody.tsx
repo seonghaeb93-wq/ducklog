@@ -9,13 +9,14 @@ const Board = ({ cover }: { cover: string }) => (
 
 /** 속지와 같은 모양을 조금씩 비켜 겹쳐, 모서리가 둥근 종이 묶음처럼 보이게 한다. depth는 두께(px), side는 -1이면 왼쪽 */
 function edges(depth: number, side: -1 | 1) {
-  const sheets = Math.max(1, Math.round(depth / 2));
+  // 한 장 한 장의 선이 눈에 보이는 굵기
+  const sheets = Math.max(1, Math.round(depth / 2.5));
   const step = depth / sheets;
   return Array.from({ length: sheets }, (_, i) => {
     const out = (i + 1) * step;
     // 바깥 장일수록 위아래가 조금 짧아 둥글게 낮아진다.
     const shrink = -(i + 1) * 0.35;
-    return `${side * (out - 0.7)}px 0 0 ${shrink}px var(--paper), ${side * out}px 0 0 ${shrink}px #d6d0c4`;
+    return `${side * (out - 1.1)}px 0 0 ${shrink}px var(--paper), ${side * out}px 0 0 ${shrink}px #a89f8c`;
   });
 }
 

@@ -222,3 +222,24 @@ html.dark .picker {
 .ctabs button[aria-selected='true'] {
   color: var(--chosen);
 }
+
+/* 판 색 창에만 있는 작은 회색 '기본' 단추 */
+.chead strong:has(+ .creset) {
+  margin-right: 0;
+}
+
+.picker .chead .creset {
+  width: auto;
+  min-width: 0;
+  height: 22px;
+  margin-right: auto;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: #8883;
+  color: #777;
+  font-size: 11px;
+}
+
+html.dark .picker .chead .creset {
+  color: #ccc;
+}

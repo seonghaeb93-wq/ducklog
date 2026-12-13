@@ -2,6 +2,7 @@
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Spot } from '../store/backupFormat';
+import { ColorPicker, type Slots } from './ColorPicker';
 import { BLANK, COLUMNS } from '../store/stand';
 import { Floating } from './Floating';
 import { isPhone } from './usePhone';
@@ -13,6 +14,9 @@ const INSET = { x: 2, y: 8 };
 const WIDTH = 128;
 /** 작은 노트의 표지는 칸의 왼쪽에서 이만큼 들어와 있다 */
 const COVER = 5;
+/** 색을 고르지 않았을 때의 나무색과, 판 색 창의 기본색들 */
+const WOOD = '#d8974a';
+const BOARD_BASICS = [WOOD, '#8a5f38', '#f1e2c6', '#9bd0f0', '#f7c3d1', '#b9d8b4', '#c9b8e8', '#4a4a52'];
 /** 판의 위쪽 끝. 휴대폰에서는 위의 두 줄(월 인덱스·단추) 아래에서 시작한다. */
 const top = () => (isPhone() ? 100 : 56);
 
@@ -70,11 +74,15 @@ interface Props {
   onAdd(): void;
   /** 선 아래의 것 */
   children: ReactNode;
+  /** 판의 색. 빈 값이면 기본 나무색 */
+  color: string;
+  onColor(color: string): void;
+  kept: Slots;
 }
 
 const cellPosition = (i: number) => ({ left: INSET.x + (i % COLUMNS) * SLOT + COVER, top: INSET.y + Math.floor(i / COLUMNS) * ROW });
 
-export function BookStand({ side, onSide, folded, onFold, cells, rows, mostRows, onRows, addAt, onAdd, children }: Props) {
+export function BookStand({ side, onSide, folded, onFold, cells, rows, mostRows, onRows, addAt, onAdd, children, color, onColor, kept }: Props) {
   const right = side === 'right';
   const Close = right ? ChevronRight : ChevronLeft;
   const Open = right ? ChevronLeft : ChevronRight;
@@ -118,6 +126,10 @@ export function BookStand({ side, onSide, folded, onFold, cells, rows, mostRows,
             onPointerMove={drag}
           />
           {children}
+          {/* 아래 오른쪽: 판 색. 여기와 색 창에서 끄는 것은 판을 옮기지 않는다 */}
+          <div className="stand-paint" onPointerDown={(event) => event.stopPropagation()}>
+            <ColorPicker color={color || WOOD} custom={!!color} onColor={onColor} basics={BOARD_BASICS} kept={kept} reset={{ color: WOOD, run: () => onColor('') }} />
+          </div>
         </>
       )}
       {/* 판 옆에 달린 손잡이: 누르면 판을 접고 펴고, 끌면 좌우로 옮긴다 */}

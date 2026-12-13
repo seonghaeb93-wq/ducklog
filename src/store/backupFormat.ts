@@ -10,7 +10,7 @@ import type { SurfaceRecord } from './surfaces';
 const APP = 'handwriting-diary';
 /** 1: 필기만, 2: 꾸미기·내 이미지·설정 포함, 3: 6주 달이 6줄 */
 const VERSION = 3;
-const SURFACE_ID = /^((month|check):\d{4}-\d{2}|day:\d{4}-\d{2}-\d{2}|(year|cover):\d{4}|xj:[a-z0-9-]{4,60})$/;
+const SURFACE_ID = /^((month|check):\d{4}-\d{2}|day:\d{4}-\d{2}-\d{2}|(year|cover):\d{4}|memo:\d{4}-[1-3]|xj:[a-z0-9-]{4,60})$/;
 
 export interface Asset {
   id: string;
@@ -39,6 +39,9 @@ export interface Prefs {
   /** 테마 색 휠에서 저장한 색. 펜의 저장한 색과는 따로 */
   themeColors: (string | null)[];
   paper: 'lined' | 'grid' | 'dot' | 'plain';
+  /** 맨 뒤에 메모 장을 둘지 */
+  memo: boolean;
+  memoPaper: 'lined' | 'grid' | 'dot' | 'plain';
   /** 다이어리 질감: 기본, 종이, 크라프트지 */
   skin: 'basic' | 'paper' | 'kraft';
   /** 속지 색: ''(기본 흰색), 'dark', 'gray', 또는 색 휠에서 고른 '#rrggbb' */
@@ -86,6 +89,10 @@ export interface Prefs {
   binder: Spot | null;
   /** 교환일기 책의 자리·표지·인덱스(장 id → 인덱스) */
   exchange: Spot | null;
+  /** 왼쪽 판의 색. 빈 값이면 기본 나무색 */
+  standColor: string;
+  /** 판 색 창에서 저장한 색 */
+  standColors: (string | null)[];
   /** 노트 받침대의 자리와 접힘, 작은 노트가 꽂혀 있는지 */
   stand: Spot | null;
   standFolded: boolean;
@@ -214,6 +221,8 @@ export function cleanPrefs(value: unknown): Prefs {
     theme: isName(p.theme) || isColor(p.theme) ? p.theme! : '',
     themeColors: Array.from({ length: 4 }, (_, i) => (isColor(p.themeColors?.[i]) ? p.themeColors![i] : null)),
     paper: ['lined', 'grid', 'dot', 'plain'].includes(p.paper!) ? p.paper! : 'lined',
+    memo: p.memo !== false,
+    memoPaper: ['lined', 'grid', 'dot', 'plain'].includes(p.memoPaper!) ? p.memoPaper! : 'lined',
     // 전의 '다크 질감'은 다크 속지에 종이 질감으로 옮긴다.
     skin: p.skin === 'kraft' ? 'kraft' : p.skin === 'paper' || (p.skin as string) === 'dark' ? 'paper' : 'basic',
     sheet: p.sheet === 'dark' || p.sheet === 'gray' || isColor(p.sheet) ? p.sheet! : (p.skin as string) === 'dark' ? 'dark' : '',
@@ -242,6 +251,8 @@ export function cleanPrefs(value: unknown): Prefs {
     binder: spot(p.binder),
     exchange: spot(p.exchange),
     stand: spot(p.stand),
+    standColor: isColor(p.standColor) ? p.standColor : '',
+    standColors: Array.from({ length: 4 }, (_, i) => (isColor(p.standColors?.[i]) ? p.standColors![i] : null)),
     standFolded: p.standFolded === true,
     standRows: p.standRows === 1 || p.standRows === 2 ? p.standRows : 3,
     standOrder: Array.isArray(p.standOrder) ? p.standOrder.filter(isName) : [],

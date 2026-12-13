@@ -7,7 +7,7 @@
   height: calc(100dvh - 76px);
   border-radius: 10px;
   /* 대나무 판 */
-  background: repeating-linear-gradient(1deg, #0000 0 9px, #a8651c1f 9px 10px, #0000 10px 23px, #fff3 23px 24px), linear-gradient(168deg, #e2a85a, #cf8d3c);
+  background: repeating-linear-gradient(1deg, #0000 0 9px, #a8651c1f 9px 10px, #0000 10px 23px, #fff3 23px 24px), linear-gradient(168deg, var(--board-a, #e2a85a), var(--board-b, #cf8d3c));
   box-shadow: 0 5px 12px #0004, inset 0 0 0 1px #ffffff55;
   cursor: grab;
 }
@@ -79,7 +79,7 @@
   height: 64px;
   padding: 0;
   border-radius: 0 10px 10px 0;
-  background: repeating-linear-gradient(1deg, #0000 0 9px, #a8651c1f 9px 10px, #0000 10px 23px), linear-gradient(90deg, #cf8d3c, #c07f30);
+  background: repeating-linear-gradient(1deg, #0000 0 9px, #a8651c1f 9px 10px, #0000 10px 23px), linear-gradient(90deg, var(--board-b, #cf8d3c), var(--board-b, #c07f30));
   color: #fff;
   box-shadow: 3px 2px 5px #0003;
 }
@@ -203,4 +203,32 @@
 
 .nib-slider output {
   min-width: 1.5em;
+}
+
+/* 판 아래 오른쪽의 색 고르기 */
+.stand-paint {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  padding: 2px 4px 4px;
+  cursor: default;
+}
+
+.stand-paint > button {
+  width: 30px;
+  min-width: 0;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.stand-paint > .backdrop,
+.stand-paint > .picker {
+  cursor: default;
+}
+
+/* 어두운 색을 고르면 판 위의 글씨를 밝게 */
+main.board-dark .stand .rack-top,
+main.board-dark .stand .stand-add {
+  color: #fff;
 }

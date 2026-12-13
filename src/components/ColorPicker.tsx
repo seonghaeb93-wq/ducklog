@@ -123,6 +123,12 @@ const TABS = [
 /** 마지막으로 본 탭. 창을 다시 열어도 그대로 */
 let lastTab: (typeof TABS)[number][0] = 'rgb';
 
+/** 기본색과, 기본으로 되돌리는 일 */
+interface Reset {
+  color: string;
+  run(): void;
+}
+
 interface PanelProps {
   color: string;
   /** 창을 열 때 쓰고 있던 색 */
@@ -133,9 +139,11 @@ interface PanelProps {
   basics: string[];
   kept: Slots;
   ink: boolean;
+  /** 있으면 제목 옆에 '기본' 단추를 둔다 */
+  reset?: Reset;
 }
 
-function Panel({ color, before, onColor, onPick, basics, kept, ink }: PanelProps) {
+function Panel({ color, before, onColor, onPick, basics, kept, ink, reset }: PanelProps) {
   const [hsv, setHsv] = useState(() => hexToHsv(color));
   const [strength, setStrength] = useState(() => alphaOf(color));
   const mix = ink ? faded : tinted;
@@ -179,6 +187,18 @@ function Panel({ color, before, onColor, onPick, basics, kept, ink }: PanelProps
     <>
       <div className="chead">
         <strong>색상</strong>
+        {reset && (
+          <button
+            className="creset"
+            onClick={() => {
+              reset.run();
+              setHsv(hexToHsv(reset.color));
+              setStrength(alphaOf(reset.color));
+            }}
+          >
+            기본
+          </button>
+        )}
         <button title="화면에서 색 가져오기" aria-label="화면에서 색 가져오기" onClick={onPick}>
           <Pipette size={18} aria-hidden />
         </button>
@@ -355,7 +375,7 @@ const WIDTH = 280;
 const HEIGHT = 520;
 
 /** 색 목록 맨 오른쪽의 버튼과, 누르면 열리는 색 선택창 */
-export function ColorPicker({ color, custom, onColor, basics, kept = penColors, palette = false, ink = false }: { color: string; custom: boolean; onColor(color: string): void; basics: string[]; kept?: Slots; palette?: boolean; ink?: boolean }) {
+export function ColorPicker({ color, custom, onColor, basics, kept = penColors, palette = false, ink = false, reset }: { color: string; custom: boolean; onColor(color: string): void; basics: string[]; kept?: Slots; palette?: boolean; ink?: boolean; reset?: Reset }) {
   const [state, setState] = useState<'closed' | 'open' | 'picking'>('closed');
   const [at, setAt] = useState({ top: 0, left: 0 });
   const [before, setBefore] = useState(color);
@@ -384,7 +404,7 @@ export function ColorPicker({ color, custom, onColor, basics, kept = penColors, 
         <>
           <div className="backdrop" onClick={() => setState('closed')} />
           <div className="picker" role="dialog" aria-label="색 고르기" style={{ ...at, maxHeight: `calc(100dvh - ${at.top + 8}px)` }}>
-            <Panel color={color} before={before} onColor={onColor} onPick={() => setState('picking')} basics={basics} kept={kept} ink={ink} />
+            <Panel color={color} before={before} onColor={onColor} onPick={() => setState('picking')} basics={basics} kept={kept} ink={ink} reset={reset} />
           </div>
         </>
       )}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LAST_LEAF, leafFromHash, leafHash, leafOfMonth } from './book';
+import { lastLeaf, leafFromHash, leafHash, leafName, leafOfMonth } from './book';
 import { monthAt, yearBlocks, YEAR_AREA } from './calendar/year';
 import { decorAt, handles, moved, resized, snapEnd } from './decor/geometry';
 import { cleanPrefs, makeBackup, parseBackup } from './store/backupFormat';
@@ -10,7 +10,9 @@ const tape: TapeItem = { type: 'tape', id: 't', pattern: 'sky', x1: 100, y1: 100
 
 describe('책장', () => {
   it('주소와 장 번호가 서로 맞는다', () => {
-    for (let leaf = 0; leaf <= LAST_LEAF; leaf++) expect(leafFromHash(leafHash(2027, leaf))).toBe(leaf);
+    for (let leaf = 0; leaf <= lastLeaf(true); leaf++) expect(leafFromHash(leafHash(2027, leaf))).toBe(leaf);
+    expect([lastLeaf(false), lastLeaf(true)].map(leafName)).toEqual(['12월', '메모3']);
+    expect(leafFromHash('#memo-4')).toBe(0);
     expect(leafFromHash('')).toBe(0);
     expect(leafFromHash('#2027-13')).toBe(0);
     expect(leafHash(2027, leafOfMonth(1))).toBe('#2027-01');
@@ -94,5 +96,15 @@ describe('더 만든 교환일기의 백업', () => {
     const back = parseBackup(JSON.stringify(makeBackup([], [], new Date(), [], prefs, null, [{ slot: 2, book: second }])));
     expect(back.exchanges).toEqual([{ slot: 2, book: second }]);
     expect(back.prefs.extraDiaries).toEqual([{ slot: 2, cover: 'pink', spot: null, docked: false, marks: {} }]);
+  });
+});
+
+describe('메모 장의 백업', () => {
+  it('메모 필기와 설정이 백업을 거쳐도 남는다', () => {
+    const surfaces = [{ id: 'memo:2027-3', items: [sticker] as Item[], updatedAt: 1 }];
+    const back = parseBackup(JSON.stringify(makeBackup(surfaces, [], new Date(), [], cleanPrefs({ memo: false, memoPaper: 'dot' }))));
+    expect(back.surfaces[0].id).toBe('memo:2027-3');
+    expect(back.prefs).toMatchObject({ memo: false, memoPaper: 'dot' });
+    expect(cleanPrefs({})).toMatchObject({ memo: true, memoPaper: 'lined' });
   });
 });

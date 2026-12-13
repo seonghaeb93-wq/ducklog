@@ -29,7 +29,7 @@ const STEADY: [Prefs['stabilize'], string][] = [
 /** 대표 색상 창의 기본색 */
 const THEME_BASICS = THEMES.map((option) => option.theme.accent);
 /** 설정에 저장하는 색 네 칸을 색 선택창의 목록으로 */
-const slotsOf = (kept: (string | null)[], change: (next: (string | null)[]) => void) => ({
+export const slotsOf = (kept: (string | null)[], change: (next: (string | null)[]) => void) => ({
   most: 4,
   load: () => kept.filter((color): color is string => !!color),
   save: (next: string[]) => change(Array.from({ length: 4 }, (_, i) => next[i] ?? null)),
@@ -49,7 +49,7 @@ const PAPERS: [Prefs['paper'], string][] = [
 ];
 
 /** 켜고 끄는 항목. 묶음 이름, 그 안의 [설정 이름, 제목, 설명] */
-type Toggle = 'lunar' | 'gutter' | 'lockOn' | 'tapUndo' | 'shapeFix' | 'lassoText' | 'lassoDecor' | 'photoFrame';
+type Toggle = 'memo' | 'lunar' | 'gutter' | 'lockOn' | 'tapUndo' | 'shapeFix' | 'lassoText' | 'lassoDecor' | 'photoFrame';
 const TOGGLES: [string, [Toggle, string, string][]][] = [
   [
     '화면',
@@ -57,6 +57,7 @@ const TOGGLES: [string, [Toggle, string, string][]][] = [
       ['lunar', '음력', '달력에 음력 날짜를 함께 보여 줘요'],
       ['gutter', '가운데 선', '펼친 면 가운데에 접힌 선을 그려요'],
       ['lockOn', '페이지 잠금', '달마다 잠금 스위치를 보여 줘요'],
+      ['memo', '메모 장', '12월 뒤에 메모 3장을 넣어요. 꺼도 쓴 것은 남아요'],
     ],
   ],
   [
@@ -204,6 +205,20 @@ export function Settings({ prefs, onChange, onSaveImage, onError, onClose }: Pro
             </button>
           ))}
         </div>
+        {prefs.memo && (
+          <>
+            <h3>메모 속지</h3>
+            <div className="row">
+              {PAPERS.map(([id, name]) => (
+                <button key={id} className="swatch" title={name} aria-label={`메모 ${name} 속지`} aria-pressed={id === prefs.memoPaper} onClick={() => onChange({ memoPaper: id })}>
+                  <svg className="paper-sample" viewBox="-14 4 378 396" aria-hidden>
+                    <PanelBackground title="" theme={theme} paper={id} />
+                  </svg>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
         <h3>손잡이</h3>
         <div className="row">
           {/* 직접 넣은 사진일 때만 따로 보여 준다. 오리는 단추에 그림이 있다. */}

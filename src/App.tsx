@@ -7,7 +7,8 @@ import { tapOnlyCloses } from './ink/dismiss';
 import { BookOpen, ImagePlus, Maximize2, Minimize2, RotateCcw, X } from 'lucide-react';
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, useMemo } from 'react';
 import { config } from '../diary.config';
-import { LAST_LEAF, leafFromHash, leafHash, leafName, leafOfMonth, monthOf } from './book';
+import { MONTH_END, isMonthLeaf, lastLeaf, leafFromHash, leafHash, leafName, leafOfMonth, memoOf, monthOf } from './book';
+import { MemoBackground } from './components/MemoBackground';
 import { PAGE, PANEL, calendarCells, cellAt, dateKey, miniCells, monthKey } from './calendar/grid';
 import { CoverBackground } from './components/CoverBackground';
 import { BookBody, RIM } from './components/BookBody';
@@ -20,7 +21,7 @@ import { UpdateButton } from './components/UpdateButton';
 import { isPhone, usePhone } from './components/usePhone';
 import { MonthBackground } from './components/MonthBackground';
 import { PanelBackground } from './components/PanelBackground';
-import { Settings } from './components/Settings';
+import { Settings, slotsOf } from './components/Settings';
 import { ExchangeBook } from './components/ExchangeBook';
 import { StickerBinder } from './components/StickerBinder';
 import { BookStand, standCellAt, sideOf, useSlots } from './components/BookStand';
@@ -78,9 +79,16 @@ const PARTS: [number, number, string][][] = [
   [[0, 800, '목표'], [800, 1600, '연간']],
   [[40, 1190, '달력'], [1196, 1574, '계획·체크']],
 ];
+const MEMO_PARTS: [number, number, string][] = [[0, 800, '왼쪽'], [800, 1600, '오른쪽']];
 
 export function App() {
-  const [leaf, setLeaf] = useState(() => leafFromHash(location.hash));
+  const [openLeaf, setLeaf] = useState(() => leafFromHash(location.hash));
+  const look = useSyncExternalStore(prefs.subscribe, prefs.get);
+  // 메모를 끄면 메모 장에 있던 것은 12월을 보여 준다.
+  const last = lastLeaf(look.memo);
+  const leaf = Math.min(openLeaf, last);
+  const memo = memoOf(leaf);
+  const onMonth = isMonthLeaf(leaf);
   const [selected, setSelected] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
   const phone = usePhone();
@@ -88,7 +96,7 @@ export function App() {
   const [part, setPart] = useState(0);
   /** 휴대폰에서 받침대와 테이프 걸이를 꺼내 놓았는지 */
   const [shelf, setShelf] = useState(false);
-  const parts = PARTS[Math.min(leaf, 2)];
+  const parts = memo ? MEMO_PARTS : PARTS[Math.min(leaf, 2)];
   const shownPart = Math.min(part, parts.length - 1);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [tool, setTool] = useState<PointerTool>(pencil);
@@ -111,7 +119,6 @@ export function App() {
     return () => document.removeEventListener('diary:notice', show);
   }, []);
   useSyncExternalStore(store.subscribe, store.version);
-  const look = useSyncExternalStore(prefs.subscribe, prefs.get);
   // 크라프트지는 그 종이 색이 곧 속지 색이다.
   const kraft = look.skin === 'kraft';
   const sheet = kraft ? KRAFT : look.sheet;
@@ -185,7 +192,7 @@ export function App() {
   ];
 
   const zoom = useZoom({
-    canNext: leaf < LAST_LEAF || (phone && shownPart < parts.length - 1),
+    canNext: leaf < last || (phone && shownPart < parts.length - 1),
     canPrevious: leaf > 0 || (phone && shownPart > 0),
     onSwipe: (step) => {
       if (phone) {
@@ -244,20 +251,21 @@ export function App() {
       }
       const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
       const next = leaf + step;
-      if (step && !expanded && !settingsOpen && next >= 0 && next <= LAST_LEAF) location.hash = leafHash(config.year, next);
+      if (step && !expanded && !settingsOpen && next >= 0 && next <= last) location.hash = leafHash(config.year, next);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [leaf, expanded, settingsOpen]);
+  }, [leaf, last, expanded, settingsOpen]);
 
-  const month = leaf >= 2 ? monthOf(leaf) : 1;
+  const month = onMonth ? monthOf(leaf) : 1;
   const key = monthKey(config.year, month);
   const monthId = `month:${key}`;
   const panelId = selected ? `day:${selected}` : `check:${key}`;
-  const pageIds = leaf === 0 ? [COVER_ID] : leaf === 1 ? [YEAR_ID] : [monthId, panelId];
+  const memoId = `memo:${config.year}-${memo}`;
+  const pageIds = leaf === 0 ? [COVER_ID] : leaf === 1 ? [YEAR_ID] : memo ? [memoId] : [monthId, panelId];
   // 크게 보기 중에는 뒤에 가려진 달력의 필기를 되돌리지 않는다.
   /** 잠근 달은 쓰거나 만질 수 없다 */
-  const locked = leaf >= 2 && look.lockOn && look.locked.includes(key);
+  const locked = onMonth && look.lockOn && look.locked.includes(key);
   const diaryVisible = locked ? [] : expanded ? [panelId] : pageIds;
   /** 펼쳐 놓은 교환일기 장. 되돌리기는 이 장들에도 먹는다 */
   const [openIds, setOpenIds] = useState<Record<number, string[]>>({});
@@ -372,6 +380,11 @@ export function App() {
           {i + 1}
         </a>
       ))}
+      {look.memo && (
+        <a href={leafHash(config.year, MONTH_END + 1)} aria-current={memo ? 'page' : undefined}>
+          메모
+        </a>
+      )}
     </nav>
   );
 
@@ -416,8 +429,8 @@ export function App() {
 
   return (
     <main
-      className={[`rack-${side}`, textured ? 'textured' : '', night ? 'night' : '', sheetColor(sheet) ? 'tinted' : '', pointing ? 'pointing' : '', phone ? 'phone' : '', shelf ? 'shelf-open' : ''].join(' ').trim() || undefined}
-      style={{ background: look.dark ? '#47474d' : theme.desk, '--paper': theme.paper, '--accent': theme.accent, '--grain': grainImage } as CSSProperties}
+      className={[`rack-${side}`, textured ? 'textured' : '', night ? 'night' : '', sheetColor(sheet) ? 'tinted' : '', pointing ? 'pointing' : '', phone ? 'phone' : '', shelf ? 'shelf-open' : '', look.standColor && isDarkSheet(look.standColor) ? 'board-dark' : ''].join(' ').trim() || undefined}
+      style={{ background: look.dark ? '#47474d' : theme.desk, '--paper': theme.paper, '--accent': theme.accent, '--grain': grainImage, ...(look.standColor && { '--board-a': `color-mix(in srgb, ${look.standColor} 86%, #fff)`, '--board-b': look.standColor }) } as CSSProperties}
     >
       <header>
         {toolbar}
@@ -455,11 +468,11 @@ export function App() {
               // 가장자리의 표지가 보이게 조금 넉넉히
               ...(phone && { '--mid': (parts[shownPart][0] + parts[shownPart][1]) / 2, '--span': parts[shownPart][1] - parts[shownPart][0] + 24 }),
               // 오른쪽 부분을 볼 때 옆의 달력 조각이 비치지 않게
-              ...(phone && leaf >= 2 && shownPart === 1 && { clipPath: 'inset(-12px -40px -12px calc(1184 * var(--u)))' }),
+              ...(phone && onMonth && shownPart === 1 && { clipPath: 'inset(-12px -40px -12px calc(1184 * var(--u)))' }),
             } as CSSProperties
           }
         >
-          <BookBody cover={look.cover} closed={leaf === 0} before={leaf > 0 ? 2 + leaf * 1.2 : 0} after={leaf < LAST_LEAF ? 2 + (LAST_LEAF - leaf) * 1.2 : 0} />
+          <BookBody cover={look.cover} closed={leaf === 0} before={leaf > 0 ? 2 + leaf * 1.3 : 0} after={leaf < last ? 2 + (last - leaf) * 1.3 : 0} />
 
           {leaf === 0 && (
             <InkSurface
@@ -493,7 +506,13 @@ export function App() {
             </InkSurface>
           )}
 
-          {leaf >= 2 && (
+          {!!memo && (
+            <InkSurface key={memoId} id={memoId} width={PAGE.width} height={PAGE.height} zoom={zoom.settled} {...common}>
+              <MemoBackground theme={theme} paper={look.memoPaper} number={memo} />
+            </InkSurface>
+          )}
+
+          {onMonth && (
             <>
               <InkSurface
                 key={monthId}
@@ -545,7 +564,7 @@ export function App() {
         </div>
       </div>
 
-      {expanded && leaf >= 2 && (
+      {expanded && onMonth && (
         <div className="overlay">
           <div className="sheet">
             {/* 단추는 모두 윗줄에 두어, 그 아래는 끝까지 쓰는 칸이다. */}
@@ -580,6 +599,9 @@ export function App() {
         onRows={(next) => prefs.set({ standRows: next >= mostRows ? MOST_ROWS : next })}
         addAt={addAt}
         onAdd={addDiary}
+        color={look.standColor}
+        onColor={(standColor) => prefs.set({ standColor })}
+        kept={slotsOf(look.standColors, (standColors) => prefs.set({ standColors }))}
       >
         <TapeRack
           active={tool === tape ? (brush.variant ?? null) : null}
