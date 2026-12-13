@@ -6,7 +6,6 @@ import { isNative } from '../store/standalone';
 import { render } from '../ink/render';
 import { DecorLayer } from '../decor/DecorShapes';
 import { extentOf, pickInside } from '../ink/lasso';
-import { clipboard } from '../store/clipboard';
 import { decorAt, handles, inside, isDecor, moved, reorder, resized } from '../decor/geometry';
 import { assets } from '../store/assets';
 import { store } from '../store/surfaces';
@@ -335,9 +334,9 @@ export function InkSurface({ id, width, height, pad = 0, brush, zoom = 1, finger
     editing.current = { pointerId, mode: 'move', item, x, y, next: null };
   }
 
-  /** 올가미가 아닌 도구로 빈 곳을 꾹 눌러 붙여넣을 수 있는지. 붙여넣을 것이 있고 누른 자리에 아무것도 없을 때 */
+  /** 올가미가 아닌 도구로 빈 곳을 꾹 눌러 붙여넣기 창을 띄울지. 누른 자리에 아무것도 없을 때 */
   function canPaste(point: Point, current: Item[]): boolean {
-    if (brush.tool === lasso || !clipboard.list().length) return false;
+    if (brush.tool === lasso) return false;
     const [x, y] = point;
     const reach = 10 * unit;
     const around: Point[] = [[x - reach, y - reach, 0], [x + reach, y - reach, 0], [x + reach, y + reach, 0], [x - reach, y + reach, 0]];
@@ -375,7 +374,7 @@ export function InkSurface({ id, width, height, pad = 0, brush, zoom = 1, finger
       const active = writing.current;
       if (active?.pointerId !== pointerId) return;
       // 붙여넣기는 가만히 누른 때만. 작은 글씨를 천천히 쓰는 것과 헷갈리지 않게 한다.
-      if (!item && active.stroke.travel > 6) return;
+      if (!item && active.stroke.travel > 10) return;
       writing.current = null;
       clearTimeout(active.rest.timer);
       active.session.cancel();
