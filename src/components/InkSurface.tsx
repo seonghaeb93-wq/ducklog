@@ -497,7 +497,9 @@ export function InkSurface({ id, width, height, pad = 0, brush, zoom = 1, finger
     stroke.travel = Math.max(stroke.travel, Math.hypot(event.clientX - stroke.x, event.clientY - stroke.y));
     const native = event.nativeEvent;
     const coalesced = native.getCoalescedEvents?.() ?? [];
-    session.move((coalesced.length ? coalesced : [native]).map(toPoint));
+    // 펜이 곧 갈 자리를 조금 앞서 그려, 선이 뒤따라오는 느낌을 줄인다.
+    const ahead = event.pointerType === 'pen' ? (native.getPredictedEvents?.() ?? []).slice(0, 2) : [];
+    session.move((coalesced.length ? coalesced : [native]).map(toPoint), ahead.map(toPoint));
 
     if (shapeFix && session.snap && Math.hypot(event.clientX - rest.x, event.clientY - rest.y) > STILL) {
       clearTimeout(rest.timer);

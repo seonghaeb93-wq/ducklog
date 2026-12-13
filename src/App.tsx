@@ -1,3 +1,4 @@
+import { setStabilize } from './ink/stabilize';
 import type { ExtraDiary } from './store/backupFormat';
 import { pickFile } from './store/files';
 import { COVERS } from './covers';
@@ -287,6 +288,7 @@ export function App() {
   const stopDecorating = () => setTool(lastWritingTool.current);
 
   // 따로 띄우는 창(메뉴)도 같이 어두워지게 문서 맨 위에 표시한다.
+  useEffect(() => setStabilize(look.stabilize), [look.stabilize]);
   useEffect(() => {
     document.documentElement.classList.toggle('dark', look.dark);
     // 앱에서는 날짜 고르기 같은 안드로이드 창이 태블릿 설정 대신 이 설정을 따른다.

@@ -2,6 +2,7 @@ import type { NibLevel } from '../ink/fountain';
 import { TEXTURES, type Grain } from '../ink/grain';
 import { weightFor } from '../ink/render';
 import { recognizeShape } from '../ink/shapes';
+import { follow, stabilizing } from '../ink/stabilize';
 import type { Point, StrokeItem, ToolContext, ToolSession } from './types';
 
 export function strokeSession(tool: StrokeItem['tool'], context: ToolContext, start: Point): ToolSession {
@@ -18,6 +19,8 @@ export function strokeSession(tool: StrokeItem['tool'], context: ToolContext, st
     points: [start],
   };
   context.preview({ ...stroke, points: [...stroke.points] });
+  /** 보정 전의 마지막 펜 자리 */
+  let raw = start;
 
   return {
     // 만년필은 글씨용이라 보정하지 않는다.
@@ -38,12 +41,16 @@ export function strokeSession(tool: StrokeItem['tool'], context: ToolContext, st
             if (weight) stroke.weight = weight;
             context.preview({ ...stroke });
           },
-    move(points) {
-      if (stroke.shape) return;
-      stroke.points.push(...points);
-      context.preview({ ...stroke, points: [...stroke.points] });
+    move(points, ahead = []) {
+      if (stroke.shape || !points.length) return;
+      raw = points[points.length - 1];
+      stroke.points.push(...follow(stroke.points[stroke.points.length - 1], points));
+      // 보정을 켜면 일부러 늦게 따라가므로 앞질러 그리지 않는다.
+      context.preview({ ...stroke, points: stabilizing() ? [...stroke.points] : [...stroke.points, ...ahead] });
     },
     end() {
+      // 보정으로 뒤처진 끝을 펜을 뗀 자리까지 잇는다.
+      if (!stroke.shape && stabilizing()) stroke.points.push(raw);
       context.commit([...context.items, stroke]);
       context.preview(null);
     },

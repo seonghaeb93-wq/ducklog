@@ -19,7 +19,14 @@ const SKINS: [Prefs['skin'], string][] = [
   ['kraft', '크라프트지'],
 ];
 
-/** 테마 색 창의 기본색 */
+const STEADY: [Prefs['stabilize'], string][] = [
+  [0, '끄기'],
+  [1, '약'],
+  [2, '중'],
+  [3, '강'],
+];
+
+/** 대표 색상 창의 기본색 */
 const THEME_BASICS = THEMES.map((option) => option.theme.accent);
 /** 설정에 저장하는 색 네 칸을 색 선택창의 목록으로 */
 const slotsOf = (kept: (string | null)[], change: (next: (string | null)[]) => void) => ({
@@ -139,7 +146,7 @@ export function Settings({ prefs, onChange, onSaveImage, onError, onClose }: Pro
         <div className="settings-body" key={tab}>
           {tab === 'deco' && (
             <>
-        <h3>테마</h3>
+        <h3>대표 색상</h3>
         <div className="row">
           {THEMES.map((option) => (
             <button
@@ -244,6 +251,16 @@ export function Settings({ prefs, onChange, onSaveImage, onError, onClose }: Pro
                     </button>
                   ))}
                 </div>
+                {group === '필기' && (
+                  <div className="row stabilize" role="group" aria-label="손떨림 보정">
+                    <span>손떨림 보정</span>
+                    {STEADY.map(([level, name]) => (
+                      <button key={level} className="chip" aria-pressed={prefs.stabilize === level} onClick={() => onChange({ stabilize: level })}>
+                        {name}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </section>
             ))}
           {tab === 'save' && (

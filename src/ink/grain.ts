@@ -28,7 +28,7 @@ export const TEXTURES: Record<Grain, Texture> = {
   color: { holes: 0.3, alpha: [0.45, 0.9], dot: 1.6, rough: 1.2, width: 1.7, thick: 0.9 },
   // 수채화: 넓은 붓에 얼룩진 옅은 물감. 겹칠수록 진해진다.
   water: { holes: 0, alpha: [0.25, 1], dot: 2.5, rough: 2.2, width: 3.6 },
-  // 크레파스: 결 무늬를 쓰지 않고 crayon.ts의 덩어리로 그린다. 여기서는 굵기만 쓴다.
+  // 크레파스: 결 무늬를 쓰지 않고 crayon.ts의 가닥으로 그린다. 여기서는 굵기만 쓴다.
   crayon: { holes: 0, alpha: [1, 1], dot: 1, rough: 0, width: 3 },
 };
 
@@ -42,10 +42,10 @@ export function seedOf(text: string): number {
   return Math.abs(seed) % 100000;
 }
 
-/** 획마다의 기분: 결의 크기, 진하기, 가장자리 거칠기, 굵기에 곱하는 값 */
+/** 획마다의 기분: 결의 크기와 가장자리 거칠기에 곱하는 값 */
 export function strokeMood(seed: number) {
   const pick = (n: number, low: number, high: number) => low + noise(seed, 20 + n) * (high - low);
-  return { scale: pick(1, 0.75, 1.7), alpha: pick(2, 0.68, 1), rough: pick(3, 0.5, 2), width: pick(4, 0.86, 1.18) };
+  return { scale: pick(1, 0.75, 1.7), rough: pick(3, 0.5, 2) };
 }
 
 /** 같은 입력이면 항상 같은 0~1 값. 다시 그려도 질감이 흔들리지 않는다. */

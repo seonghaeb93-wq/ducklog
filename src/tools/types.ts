@@ -96,7 +96,8 @@ export interface ToolContext {
 }
 
 export interface ToolSession {
-  move(points: Point[]): void;
+  /** ahead는 펜이 곧 갈 것으로 짐작한 자리. 보여 주기만 하고 남기지 않는다 */
+  move(points: Point[], ahead?: Point[]): void;
   end(): void;
   /** 그리다 멈추면 도형으로 보정 */
   snap?(): void;

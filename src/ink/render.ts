@@ -4,16 +4,16 @@ import { nibPoints } from './fountain';
 import { inkFor } from './night';
 import { TEXTURES, fineness, grainFill, noise, seedOf, strokeMood } from './grain';
 import { LAYER_ALPHA, washLayers } from './wash';
-import { crayonDabs, type Dab } from './crayon';
+import { crayonStrands } from './crayon';
 
 const paths = new WeakMap<StrokeItem, Path2D>();
 /** 수채화의 겹겹 */
 const washes = new WeakMap<StrokeItem, Path2D[]>();
 
-/** 연필(HB·4B·색연필)은 획을 그을 때마다 굵기·진하기·가장자리가 조금씩 다르게 나온다 */
+/** 연필(HB·4B·색연필)은 획을 그을 때마다 결의 크기와 가장자리가 다르게 나온다. 색은 바꾸지 않는다 */
 function moodOf(item: StrokeItem) {
   const grain = item.tool === 'pencil' ? (item.grain ?? 'hb') : null;
-  return grain === 'hb' || grain === 'soft' || grain === 'color' ? strokeMood(seedOf(item.id)) : { scale: 1, alpha: 1, rough: 1, width: 1 };
+  return grain === 'hb' || grain === 'soft' || grain === 'color' ? strokeMood(seedOf(item.id)) : { scale: 1, rough: 1 };
 }
 
 /** 붓 자국의 테두리 점들 */
@@ -30,13 +30,14 @@ function outlineFor(item: StrokeItem): number[][] {
   // 짧은 획은 끝이 가늘어지는 길이도 줄인다.
   const tail = Math.min(item.size * 3, length * 0.35);
   const outline = getStroke(nib ? nibPoints(item.points, level) : item.points, {
-    size: item.size * (texture?.width ?? 1) * (texture ? moodOf(item).width : 1),
+    size: item.size * (texture?.width ?? 1),
     thinning: marker ? 0 : texture ? 0.4 : 1,
     // 만년필은 nibPoints가 정한 굵기를 그대로 쓴다.
     ...(nib && { easing: (width: number) => width }),
     ...(taper && { start: { taper: item.size * 1.5, cap: true }, end: { taper: tail, cap: true } }),
     smoothing: 0.5,
-    streamline: texture ? 0.25 : 0.35,
+    // 클수록 선이 펜 끝에서 뒤처진다. 잔떨림은 설정의 손떨림 보정으로 잡는다.
+    streamline: 0.1,
     simulatePressure: item.simulatePressure,
     last: true,
   });
@@ -112,8 +113,7 @@ function strokeShape(context: CanvasRenderingContext2D, item: StrokeItem, color:
   const grain = item.tool === 'pencil' ? (item.grain ?? 'hb') : null;
   const mood = moodOf(item);
   context.strokeStyle = grain ? grainFill(context, grain, color, item.size, seedOf(item.id)) : color;
-  context.globalAlpha *= mood.alpha;
-  context.lineWidth = item.size * (grain ? TEXTURES[grain].width * mood.width : 1) * (item.weight ?? 1);
+  context.lineWidth = item.size * (grain ? TEXTURES[grain].width : 1) * (item.weight ?? 1);
   context.lineCap = 'round';
   context.lineJoin = 'round';
   context.beginPath();
@@ -136,50 +136,40 @@ function roughen(points: Point[], rough: number, seed: number): Point[] {
   });
 }
 
-const crayons = new WeakMap<StrokeItem, { cloud: Path2D; clumps: Dab[] }>();
-const puffs = new Map<string, HTMLCanvasElement>();
+const crayons = new WeakMap<StrokeItem, { core: Path2D; strands: { width: number; path: Path2D }[]; width: number }>();
 
-/** 가운데에서 가장자리로 서서히 옅어지는 동그라미 하나 */
-function puff(color: string): HTMLCanvasElement {
-  let canvas = puffs.get(color);
-  if (canvas) return canvas;
-  canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 64;
-  const context = canvas.getContext('2d')!;
-  context.fillStyle = color;
-  context.fillRect(0, 0, 64, 64);
-  const fade = context.createRadialGradient(32, 32, 0, 32, 32, 32);
-  fade.addColorStop(0.2, '#000');
-  fade.addColorStop(1, '#0000');
-  context.globalCompositeOperation = 'destination-in';
-  context.fillStyle = fade;
-  context.fillRect(0, 0, 64, 64);
-  puffs.set(color, canvas);
-  return canvas;
+/** 점들을 잇는 선 */
+function line(path: Path2D, spots: (readonly number[])[]) {
+  spots.forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y)));
 }
 
-/** 크레파스: 덩어리를 합친 모양을 고르게 칠하고, 그 안에 뭉게뭉게한 얼룩을 더한다 */
+/** 크레파스: 옅은 속을 깔고 그 위에 끊기는 왁스 결을 겹쳐 긋는다 */
 function crayon(context: CanvasRenderingContext2D, item: StrokeItem, color: string) {
   let shape = crayons.get(item);
   if (!shape) {
     const width = item.size * TEXTURES.crayon.width * (item.shape ? (item.weight ?? 1) : 1);
-    const [body, clumps] = crayonDabs(item.points, width, seedOf(item.id));
-    const cloud = new Path2D();
-    for (const [x, y, r] of body) {
-      cloud.moveTo(x + r, y);
-      cloud.arc(x, y, r, 0, Math.PI * 2);
-    }
-    shape = { cloud, clumps };
+    const core = new Path2D();
+    line(core, item.points.length > 1 ? item.points : [item.points[0], [item.points[0][0] + 0.1, item.points[0][1]]]);
+    const strands = crayonStrands(item.points, width, seedOf(item.id)).map((strand) => {
+      const path = new Path2D();
+      strand.runs.forEach((run) => line(path, run));
+      return { width: strand.width, path };
+    });
+    shape = { core, strands, width };
     crayons.set(item, shape);
   }
   context.save();
-  context.fillStyle = color;
-  context.globalAlpha = 0.72;
-  context.fill(shape.cloud);
-  context.clip(shape.cloud);
-  context.globalAlpha = 0.5;
-  const sprite = puff(color);
-  for (const [x, y, r] of shape.clumps) context.drawImage(sprite, x - r, y - r, r * 2, r * 2);
+  context.strokeStyle = color;
+  context.lineCap = 'round';
+  context.lineJoin = 'round';
+  context.globalAlpha = 0.34;
+  context.lineWidth = shape.width * 0.66;
+  context.stroke(shape.core);
+  context.globalAlpha = 0.78;
+  for (const { width, path } of shape.strands) {
+    context.lineWidth = width;
+    context.stroke(path);
+  }
   context.restore();
 }
 
@@ -329,12 +319,10 @@ export function render(canvas: HTMLCanvasElement, items: Item[], logicalWidth: n
         continue;
       }
       context.fillStyle = item.tool === 'pencil' ? grainFill(context, item.grain ?? 'hb', color, item.size, seedOf(item.id)) : color;
-      const { alpha } = moodOf(item);
-      context.globalAlpha *= alpha;
       context.fill(pathFor(item));
       // 4B는 테두리에 옅은 번짐을 한 겹 둘러 무른 심처럼 보이게 한다.
       if (item.tool === 'pencil' && item.grain === 'soft') {
-        context.globalAlpha = 0.28 * alpha;
+        context.globalAlpha = 0.28;
         context.strokeStyle = context.fillStyle;
         context.lineWidth = item.size * 0.25;
         context.lineJoin = 'round';

@@ -1,5 +1,6 @@
 // 백업 파일의 형식과 합치는 규칙. 저장소를 건드리지 않아 따로 검사할 수 있다.
 import { MOST_COLORS } from './penColors';
+import type { Stabilize } from '../ink/stabilize';
 import { toSixRows } from '../calendar/migrate';
 import { isCap } from '../decor/caps';
 import type { Item } from '../tools/types';
@@ -57,6 +58,8 @@ export interface Prefs {
   tapUndo: boolean;
   /** 긋고 멈추면 반듯한 도형으로 보정하기 */
   shapeFix: boolean;
+  /** 손떨림 보정 세기 */
+  stabilize: Stabilize;
   /** 사진·그림을 가져올 때 즉석사진 틀을 씌운다 */
   photoFrame: boolean;
   lassoDecor: boolean;
@@ -222,6 +225,7 @@ export function cleanPrefs(value: unknown): Prefs {
     lassoText: p.lassoText !== false,
     tapUndo: p.tapUndo !== false,
     shapeFix: p.shapeFix !== false,
+    stabilize: p.stabilize === 1 || p.stabilize === 2 || p.stabilize === 3 ? p.stabilize : 0,
     photoFrame: p.photoFrame === true,
     lassoDecor: p.lassoDecor === true,
     lunar: p.lunar === true,
