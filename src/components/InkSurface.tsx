@@ -14,7 +14,7 @@ import { writtenRect } from '../text/extent';
 import { TextLayer } from './TextLayer';
 import { useLasso, type Outlet } from './useLasso';
 import { eraser } from '../tools';
-import { tapeWidth } from '../tools/decor';
+import { tape, tapeWidth } from '../tools/decor';
 import type { DecorItem, Item, LineStyle, Point, PointerTool, ToolSession } from '../tools/types';
 import { follow, gridText, selectionPoints, type Trail } from './barrel';
 import { DecorMenu } from './DecorMenu';
@@ -467,7 +467,8 @@ export function InkSurface({ id, width, height, pad = 0, brush, zoom = 1, finger
       pointerId: event.pointerId,
       session,
       pen: pointerType === 'pen',
-      closes: !brush.tool.anyPointer && tapOnlyCloses(),
+      // 테이프도 고른 것을 놓는 첫 톡에는 새로 붙이지 않는다.
+      closes: (brush.tool === tape || !brush.tool.anyPointer) && tapOnlyCloses(),
       before: items,
       stroke: { x: event.clientX, y: event.clientY, time: performance.now(), duration: 0, travel: 0 },
       rest: { x: event.clientX, y: event.clientY, time: performance.now(), timer: 0 },
