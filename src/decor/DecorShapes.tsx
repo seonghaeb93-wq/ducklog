@@ -6,7 +6,8 @@ import type { Shape } from './art';
 import { tapePath } from './caps';
 import { ART } from './catalog';
 import { handles, isDecor } from './geometry';
-import { TapePattern, tapeStyle } from './tapes';
+import { isApple } from '../ink/input';
+import { TapePattern, TapeTiles, tapeStyle } from './tapes';
 
 function Part({ shape, border }: { shape: Shape; border: boolean }) {
   const opacity = border ? undefined : shape.opacity;
@@ -78,7 +79,8 @@ function StickerView({ item }: { item: StickerItem }) {
   );
 }
 
-function TapeView({ item, fill }: { item: TapeItem; fill: string }) {
+/** fill은 pattern 이름. tiles면 pattern 대신 무늬를 직접 그리고 fill을 테두리 자르기 이름으로 쓴다. */
+function TapeView({ item, fill, tiles }: { item: TapeItem; fill: string; tiles: boolean }) {
   // 왼쪽에서 오른쪽으로 그려야 글자 무늬가 뒤집히지 않는다.
   const flipped = item.x2 < item.x1;
   const [x1, y1, x2, y2] = flipped ? [item.x2, item.y2, item.x1, item.y1] : [item.x1, item.y1, item.x2, item.y2];
@@ -89,7 +91,18 @@ function TapeView({ item, fill }: { item: TapeItem; fill: string }) {
   return (
     <g transform={`translate(${x1} ${y1}) rotate(${angle})`}>
       <path d={path} fill="#000" opacity={0.08} transform="translate(1 2)" />
-      <path d={path} fill={fill} opacity={0.82} />
+      {tiles ? (
+        <g opacity={0.82}>
+          <clipPath id={fill}>
+            <path d={path} />
+          </clipPath>
+          <g clipPath={`url(#${fill})`}>
+            <TapeTiles tape={tapeStyle(item.pattern)} fit={{ width: item.width, length }} />
+          </g>
+        </g>
+      ) : (
+        <path d={path} fill={`url(#${fill})`} opacity={0.82} />
+      )}
     </g>
   );
 }
@@ -151,6 +164,7 @@ export function DecorLayer({ items, width, height, selected, unit, pad = 0 }: Pr
   const decor = items.filter(isDecor);
   const view = `${-pad} 0 ${width + pad * 2} ${height}`;
   const chosen = decor.find((item) => item.id === selected);
+  const tiles = isApple();
 
   return (
     <>
@@ -158,14 +172,14 @@ export function DecorLayer({ items, width, height, selected, unit, pad = 0 }: Pr
         <defs>
           {/* 모르는 무늬 이름은 첫 무늬로 보여 준다. 무늬는 조각의 길이에 맞추므로 조각마다 하나 */}
           {decor.map((item, i) =>
-            item.type === 'tape' ? (
+            item.type === 'tape' && !tiles ? (
               <TapePattern key={item.id} id={`${prefix}-${i}`} tape={tapeStyle(item.pattern)} fit={{ width: item.width, length: Math.hypot(item.x2 - item.x1, item.y2 - item.y1) }} />
             ) : null,
           )}
         </defs>
         {decor.map((item, i) =>
           item.type === 'tape' ? (
-            <TapeView key={item.id} item={item} fill={`url(#${prefix}-${i})`} />
+            <TapeView key={item.id} item={item} fill={`${prefix}-${i}`} tiles={tiles} />
           ) : (
             <StickerView key={item.id} item={item} />
           ),

@@ -77,6 +77,43 @@ export function tapeStyle(id: string): TapeStyle {
   return TAPES.find((tape) => tape.id === id) ?? TAPES[0];
 }
 
+/** 테이프의 폭과 길이에 무늬를 몇 번, 얼마나 늘여 넣을지 */
+function fitTiles(tape: TapeStyle, fit: { width: number; length: number }) {
+  const wide = tape.wide ?? tape.tile;
+  const rows = Math.max(1, Math.floor(fit.width / tape.tile + 0.25));
+  const down = fit.width / (rows * tape.tile);
+  const columns = Math.max(1, Math.round(fit.length / (wide * down)));
+  const along = fit.length > 0 ? fit.length / (columns * wide) : down;
+  return { wide, rows, columns, along, down };
+}
+
+/** 무늬 한 칸 */
+function Tile({ tape }: { tape: TapeStyle }) {
+  const wide = tape.wide ?? tape.tile;
+  return tape.image ? <image href={tape.image} width={wide} height={tape.tile} preserveAspectRatio="xMidYMid meet" /> : <>{tape.motif}</>;
+}
+
+/**
+ * 무늬를 <pattern> 없이 한 칸씩 그린다(애플 기기).
+ * 사파리는 pattern을 처음 그린 크기의 그림으로 저장해 두고 써서, 확대하면 흐려진다.
+ * 좌표는 TapePattern의 fit과 같다.
+ */
+export function TapeTiles({ tape, fit }: { tape: TapeStyle; fit: { width: number; length: number } }) {
+  const { wide, rows, columns, along, down } = fitTiles(tape, fit);
+  return (
+    <g transform={`translate(0 ${-fit.width / 2}) scale(${along} ${down})`}>
+      <rect width={columns * wide} height={rows * tape.tile} fill={tape.base} />
+      {(tape.image || tape.motif) &&
+        Array.from({ length: rows * columns }, (_, i) => (
+          // 안쪽 svg는 pattern처럼 칸 밖으로 나간 무늬를 잘라 낸다.
+          <svg key={i} x={(i % columns) * wide} y={Math.floor(i / columns) * tape.tile} width={wide} height={tape.tile} overflow="hidden">
+            <Tile tape={tape} />
+          </svg>
+        ))}
+    </g>
+  );
+}
+
 /**
  * fit을 주면 무늬를 테이프 좌표(길이 방향 x, 폭 가운데 y=0)에 맞춘다.
  * 폭과 길이에 무늬가 딱 정수 번 들어가게 늘이거나 줄여서 그림과 글자가 잘리지 않는다.
@@ -85,16 +122,13 @@ export function TapePattern({ id, tape, fit }: { id: string; tape: TapeStyle; fi
   const wide = tape.wide ?? tape.tile;
   let transform: string | undefined;
   if (fit) {
-    const rows = Math.max(1, Math.floor(fit.width / tape.tile + 0.25));
-    const down = fit.width / (rows * tape.tile);
-    const columns = Math.max(1, Math.round(fit.length / (wide * down)));
-    const along = fit.length > 0 ? fit.length / (columns * wide) : down;
+    const { along, down } = fitTiles(tape, fit);
     transform = `translate(0 ${-fit.width / 2}) scale(${along} ${down})`;
   }
   return (
     <pattern id={id} width={wide} height={tape.tile} patternUnits="userSpaceOnUse" patternTransform={transform}>
       <rect width={wide} height={tape.tile} fill={tape.base} />
-      {tape.image ? <image href={tape.image} width={wide} height={tape.tile} preserveAspectRatio="xMidYMid meet" /> : tape.motif}
+      <Tile tape={tape} />
     </pattern>
   );
 }
