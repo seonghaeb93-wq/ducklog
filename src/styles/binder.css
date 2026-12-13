@@ -1,0 +1,424 @@
+/* 스티커를 작게 담아 한 장에 여러 개 */
+.stickers {
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+}
+
+.stickers .pick {
+  padding: 0;
+}
+
+.binder-page h3 {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+}
+
+.stickers .pick.add {
+  font-size: 9px;
+  gap: 0;
+  white-space: nowrap;
+}
+
+.stickers .make {
+  grid-column: 1 / -1;
+  border: 2px dashed #0003;
+  font-size: 13px;
+}
+
+.maker-shade {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  background: #0007;
+}
+
+.maker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(560px, 94vw);
+  max-height: 94dvh;
+  overflow-y: auto;
+  padding: 12px;
+  background: #fffdf8;
+  border-radius: 14px;
+}
+
+.maker > * {
+  flex-shrink: 0;
+}
+
+.maker header,
+.maker p,
+.maker-modes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.maker-modes button {
+  flex: 1;
+}
+
+.maker button {
+  height: auto;
+  min-height: 36px;
+  padding: 6px 10px;
+}
+
+.maker-pick,
+.maker-make {
+  border: 2px dashed #0003;
+}
+
+.maker-make {
+  border-style: solid;
+  font-weight: 700;
+}
+
+.maker-view {
+  align-self: center;
+  max-width: 100%;
+  max-height: 40dvh;
+  border: 1px solid #0002;
+}
+
+.maker-view.drawing {
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.maker-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.maker-pages button {
+  border: 1px solid #0002;
+}
+
+.maker-pages button[aria-pressed='true'] {
+  border-color: #555;
+  background: #0000001a;
+}
+
+.maker-range {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.maker-range input {
+  flex: 1;
+}
+
+.maker-result {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 52px);
+  gap: 4px;
+  max-height: 120px;
+  overflow-y: auto;
+  /* 투명한 곳이 보이도록 바둑판 */
+  background: repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 0 0 / 14px 14px;
+}
+
+.maker-result img {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+}
+
+.maker-name {
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 15px;
+  border: 1px solid #0003;
+  border-radius: 8px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* 표지는 3×3이 잘리지 않게 칸에 맞춘다 */
+.binder-page .covers {
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  overflow: hidden;
+}
+
+.binder-page .swatch {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+
+.binder-page header h3 {
+  flex: 1;
+}
+
+.binder-page header .page-name {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+}
+
+.mine-tools {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: auto;
+}
+
+.mine-tools button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  height: auto;
+  padding: 7px 2px;
+  border: 1px solid #0000001a;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 4px #0000001a;
+  color: #47474d;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mine-tools small {
+  font-size: 9px;
+  font-weight: 400;
+  opacity: 0.6;
+}
+
+.mine-tools button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: #fff;
+}
+
+.mine-tools button[aria-pressed='true'] small {
+  color: var(--accent);
+  font-weight: 700;
+  opacity: 1;
+}
+
+/* 장 고르기 목록. 화면에 따로 띄운다 */
+.jump {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  min-width: 140px;
+}
+
+.jump-list {
+  position: fixed;
+  z-index: 25;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  background: #fffdf8;
+  border-radius: 10px;
+  box-shadow: 0 6px 20px #0004;
+}
+
+.jump-list button {
+  display: block;
+  width: 100%;
+  height: 34px;
+  padding: 0 12px;
+  text-align: left;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.jump-list button[aria-selected='true'] {
+  background: #0001;
+  font-weight: 700;
+}
+
+header .update {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  margin-left: auto;
+  height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 2px 8px #0003;
+}
+
+.stickers .pick.lifted {
+  background: #0001;
+  border-radius: 10px;
+  transform: scale(1.2);
+}
+
+.toolbar .unfold {
+  display: flex;
+  gap: 2px;
+  padding: 0 4px;
+}
+
+.lasso-layer {
+  overflow: visible;
+  fill: none;
+  stroke: #3b82f6;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.lasso-layer circle {
+  fill: #fff;
+}
+
+.selection-menu {
+  position: fixed;
+  z-index: 25;
+  display: flex;
+  gap: 2px;
+  max-width: calc(100vw - 16px);
+  overflow-x: auto;
+  padding: 3px 6px;
+  background: var(--ui, #fff);
+  color: #333;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px #0004;
+}
+
+.selection-menu button {
+  flex-shrink: 0;
+  height: 32px;
+  padding: 0 10px;
+  color: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.selection-menu button.clip {
+  width: 56px;
+  height: 44px;
+  padding: 4px;
+  border: 1px solid #0002;
+  background: #fff;
+}
+
+.clip svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.settings .mode {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: #8883;
+}
+
+.settings .mode button {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+.settings .mode button[aria-pressed='true'] {
+  background: var(--ui, #fff);
+  box-shadow: 0 1px 3px #0003;
+}
+
+/* 밝은 모드에서는 날짜 고르기 같은 창도 늘 희게 */
+html:not(.dark) {
+  color-scheme: only light;
+}
+
+/* 다크 모드: 속지와 표지는 그대로, 바깥과 창만 어둡게 */
+html.dark {
+  --ui: #5a5a61;
+}
+
+html.dark :is(.toolbar, .zoom-reset, .picker, .tool-popover, .settings, .selection-menu, .decor-menu) {
+  color-scheme: dark;
+  color: #eee;
+}
+
+html.dark :is(.toolbar, .picker, .tool-popover, .settings) button[aria-pressed='true'] {
+  background: #ffffff2e;
+}
+
+html.dark .settings .mode button[aria-pressed='true'] {
+  background: #7a7a82;
+}
+
+html.dark :is(.settings h3, .size-slider) {
+  color: #bbb;
+}
+
+html.dark .settings .chip {
+  border-color: #fff3;
+}
+
+/* 검은 펜 색이 어두운 바탕에 묻히지 않게 */
+html.dark .toolbar .dot {
+  box-shadow: 0 0 0 1px #fff8;
+}
+
+html.dark .decor-menu {
+  background: var(--ui);
+}
+
+html.dark .decor-menu :is(span, button) {
+  color: #eee;
+}
+
+html.dark .decor-menu button.remove,
+html.dark .decor-menu button.remove * {
+  color: #ff7b8a;
+}
+
+html.dark .toolbar button {
+  color: #eee;
+}
+
+html.dark .settings .shut {
+  background: #ffffff22;
+  color: #eee;
+}
+
+/* 크게 보기에는 창 안의 도구 모음만 쓴다 */
+main:has(.overlay) > header .toolbar {
+  visibility: hidden;
+}

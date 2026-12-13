@@ -1,4 +1,5 @@
 // 마스킹 테이프 걸이. 나무 틀의 막대에 롤이 옆으로 끼워져 있고, 늘어진 끝을 당겨 톱날에 뜯어 쓴다.
+import { pickFile } from '../store/files';
 import { Bookmark, ChevronDown, ChevronUp, ImagePlus, Trash2 } from 'lucide-react';
 import { useRef, useState, useSyncExternalStore } from 'react';
 import { TAPES, TapePattern, tapeStyle } from '../decor/tapes';
@@ -88,16 +89,9 @@ export function TapeRack({ spot, onMove, active, onPick, favorites, onFavorites,
   };
 
   const addOwn = () => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/*';
-    input.onchange = () => {
-      const file = input.files?.[0];
-      if (!file) return;
+    picking.current = pickFile('image/*', (file) => {
       assets.add(file, 'tape').catch((cause: unknown) => onError(cause instanceof Error ? cause.message : '이미지를 넣지 못했습니다.'));
-    };
-    picking.current = input;
-    input.click();
+    });
   };
 
   const roll = (id: string) => (

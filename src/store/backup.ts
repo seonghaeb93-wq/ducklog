@@ -1,5 +1,6 @@
 // 필기를 파일 하나로 내보내고 다시 가져온다.
 // 가져오기는 합치기만 한다. 지금 있는 필기는 지우거나 덮어쓰지 않는다.
+import { download, pickFile } from './files';
 import { isColor, makeBackup, mergeColors, mergeItems, parseBackup } from './backupFormat';
 import { penColors } from './penColors';
 import { assets } from './assets';
@@ -49,12 +50,7 @@ export async function exportBackup(): Promise<string> {
     if (problem) throw new Error(problem);
     return `백업했습니다. 문서/DUCKLOG 폴더의 DUCKLOG-backup.json입니다. 바로 앞 백업은 DUCKLOG-backup-prev.json으로 남았어요. (필기·꾸미기가 있는 곳 ${backup.surfaces.length}곳)`;
   }
-  const url = URL.createObjectURL(new Blob([JSON.stringify(backup)], { type: 'application/json' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `diary-backup-${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}-${two(now.getHours())}${two(now.getMinutes())}.json`;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  download(`diary-backup-${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}-${two(now.getHours())}${two(now.getMinutes())}.json`, new Blob([JSON.stringify(backup)], { type: 'application/json' }));
   // 앱 안의 브라우저는 파일 저장을 막는 경우가 있다.
   if (/KAKAOTALK/i.test(navigator.userAgent)) return '카카오톡 안에서는 파일이 저장되지 않을 수 있어요. 크롬이나 설치한 앱에서 열어 주세요.';
   return `백업 파일을 내려받습니다. 다운로드 폴더를 확인해 주세요. (필기·꾸미기가 있는 곳 ${backup.surfaces.length}곳)`;
@@ -76,17 +72,8 @@ export async function saveDiary(slot: number): Promise<string> {
     if (problem) throw new Error(problem);
     return `문서/DUCKLOG 폴더에 ${name}으로 저장했어요.`;
   }
-  download(name, text);
+  download(name, new Blob([text], { type: 'application/json' }));
   return `${name} 파일을 내려받습니다.`;
-}
-
-function download(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 /** 폴더에 저장해 둔 백업(최신 또는 바로 앞 것)을 합친다. */
@@ -145,16 +132,10 @@ async function importText(text: string): Promise<string> {
 
 /** 파일 고르기 창을 연다. 버튼을 누른 순간에 불러야 열린다. */
 export function chooseBackup(done: (message: string) => void): HTMLInputElement {
-  const input = document.createElement('input');
-  input.type = 'file';
-  input.onchange = () => {
-    const file = input.files?.[0];
-    if (!file) return;
+  return pickFile('', (file) => {
     importBackup(file).then(done, (cause: unknown) => {
       console.error('백업을 가져오지 못했습니다.', cause);
       done(cause instanceof Error ? cause.message : '백업을 가져오지 못했습니다.');
     });
-  };
-  input.click();
-  return input;
+  });
 }

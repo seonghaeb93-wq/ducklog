@@ -211,8 +211,6 @@ function closedShape(points: XY[]): XY[] | null {
     return flat ? close(flat) : ellipse();
   }
 
-  const center = { x: found.reduce((s, p) => s + p.x, 0) / n, y: found.reduce((s, p) => s + p.y, 0) / n };
-  const radii = found.map((p) => dist(p, center));
   // 모서리가 더 잡혔거나 둔각이 있어도, 세 변으로 설명되면 그 모양 그대로의 삼각형이다.
   const triangle = fitTriangle(points, size);
   if (triangle) return close(triangle);

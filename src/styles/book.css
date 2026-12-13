@@ -1,0 +1,223 @@
+/* ── 책 ── */
+.page.closed {
+  background: none;
+  box-shadow: none;
+  /* 덮은 책은 화면 가운데에 놓인다. 오른쪽 장 자리를 왼쪽으로 당긴다. */
+  translate: -25% 0;
+}
+
+.surface.front-cover {
+  position: absolute;
+  left: 50%;
+  width: 50%;
+  overflow: hidden;
+  border-radius: 4px 14px 14px 4px;
+  /* 앞표지의 두께와 아래 종이에 드리운 그림자 */
+  box-shadow: inset -2px -2px 3px #0000001f, inset 2px 2px 3px #fff6, 2px 2px 4px #0003;
+}
+
+/* 책 뒤에 깔린 표지. 속지보다 조금 커서 둘레에 보인다. */
+.stage {
+  isolation: isolate;
+  /* 화면 아래 끝에는 손을 둘 자리를 남긴다. 안쪽 여백이라 그림자가 잘리지 않는다. */
+  padding-bottom: 48px;
+}
+
+.board {
+  position: absolute;
+  z-index: -2;
+  overflow: hidden;
+  border-radius: 16px;
+  box-shadow: 0 10px 24px #0003, 0 2px 6px #0003;
+}
+
+.board svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: brightness(0.9);
+}
+
+.board.open {
+  top: -7px;
+  bottom: -7px;
+}
+
+/* 겹겹이 쌓인 종이. 속지 뒤에서 양옆으로만 비어져 나온다. */
+.stack {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: 12px;
+}
+
+/* 덮은 책: 뒤표지 위에 종이가 얇게 비어져 나오고 앞표지가 덮는다 */
+.closed-book {
+  position: absolute;
+  inset: 0 0 0 50%;
+}
+
+.closed-book .board {
+  z-index: 0;
+  inset: 0;
+  border-radius: 4px 14px 14px 4px;
+  box-shadow: none;
+}
+
+.closed-book .board.back {
+  translate: 12px 12px;
+  box-shadow: 0 8px 20px #0003, 0 2px 5px #0003;
+}
+
+/* 얇게 보이는 단면은 무늬를 뭉개 한 가지 색의 표지로 보이게 한다 */
+.closed-book .board svg,
+.closed-book .spine svg {
+  transform: scale(1.2);
+}
+
+.closed-book .board.back svg {
+  filter: blur(24px) brightness(0.74);
+}
+
+/* 앞표지의 두께 */
+.closed-book .board.lid {
+  translate: 3px 3px;
+}
+
+.closed-book .board.lid svg {
+  filter: blur(24px) brightness(0.8);
+}
+
+/* 속지: 책등 쪽에서는 시작이 안쪽이고, 표지 끝보다 조금 덜 나온다 */
+.closed-book .block {
+  position: absolute;
+  inset: 0 3px 0 8px;
+  border-radius: 4px 12px 12px 4px;
+  box-shadow:
+    4px 4px 0 #fbf7ee,
+    5px 5px 0 #d6d0c4,
+    6px 6px 0 #fbf7ee,
+    7px 7px 0 #d6d0c4,
+    8px 8px 0 #fbf7ee,
+    9px 9px 0 #e4ded2;
+}
+
+/* 책등: 두 표지를 왼쪽 끝에서 잇는다 */
+.closed-book .spine {
+  overflow: hidden;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 12px;
+  height: calc(100% + 12px);
+  clip-path: polygon(0 0, 100% 12px, 100% 100%, 0 calc(100% - 12px));
+}
+
+.closed-book .spine svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: blur(6px) brightness(0.62);
+}
+
+.stage > .page.covering .month-tabs {
+  z-index: 4;
+}
+
+/* 표지를 넘기는 동안의 몸통은 flip.ts가 따로 그린다 */
+.stage > .page.covering .board.open,
+.stage > .page.covering .stack,
+.stage > .page.covering .closed-book {
+  visibility: hidden;
+}
+
+.gutter {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 14px);
+  width: 28px;
+  pointer-events: none;
+  background: linear-gradient(to right, transparent, #0000000b 45%, #0000001f 50%, #0000000b 55%, transparent);
+}
+
+.month-tabs {
+  position: absolute;
+  top: 4%;
+  bottom: 4%;
+  left: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: none;
+  padding: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+
+.month-tabs a {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  min-height: 0;
+  padding: 0;
+  font-size: 11px;
+  background: var(--paper);
+  border: 0;
+  border-radius: 0 8px 8px 0;
+  box-shadow: 1px 1px 3px #0003;
+}
+
+.month-tabs a[aria-current='page'] {
+  width: 30px;
+  background: var(--accent);
+  color: #fff;
+}
+
+/* 넘기는 동안에도 책 옆 두께와 월 인덱스는 그대로 보인다 */
+.stage > .page .month-tabs,
+.stage > .page .board.open,
+.stage > .page .stack {
+  visibility: visible;
+}
+
+.flip-half {
+  overflow: hidden;
+  background: transparent;
+}
+
+.flip-leaf {
+  z-index: 3;
+  transform-style: preserve-3d;
+}
+
+.flip-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* 표지 둘레의 여유까지 어두워지면 네모난 그늘이 보인다 */
+.flip-cover .flip-face::after {
+  display: none;
+}
+
+.flip-face.back {
+  transform: rotateY(180deg);
+}
+
+.flip-face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, #0000001f, transparent 30%, transparent 70%, #0000001f);
+  animation: leaf-shade 0.75s ease-in-out;
+  opacity: 0;
+}
+
+@keyframes leaf-shade {
+  50% {
+    opacity: 1;
+  }
+}
+

@@ -1,0 +1,211 @@
+/* 작은 노트를 세워 두는 독서대 */
+.floating.stand {
+  --w: max-content;
+  z-index: 7;
+}
+
+.stand-board {
+  position: relative;
+  height: 94px;
+  border-radius: 9px 9px 7px 7px;
+  /* 대나무 판 */
+  background: repeating-linear-gradient(1deg, #0000 0 9px, #a8651c1f 9px 10px, #0000 10px 23px, #fff3 23px 24px), linear-gradient(168deg, #e2a85a, #cf8d3c);
+  box-shadow: 0 5px 12px #0004, inset 0 0 0 1px #ffffff55;
+}
+
+/* 받침: 좁은 윗면(노트 밑면이 앞모서리에 닿는다)과 두툼한 앞면. 배경과 겨우 구별되는 밝은 회색 */
+.stand-ledge {
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  bottom: -6px;
+  height: 22px;
+  border-radius: 2px 2px 6px 6px;
+  background: linear-gradient(#c9c4ba, #dad6ce 5px, #fffefb 5px 6px, #ebe8e2 6px, #d8d4cc);
+  box-shadow: 0 3px 6px #0005;
+}
+
+/* 노트마다 하나씩. 끌면 그 노트의 자리가 옮겨진다. 누르기 쉽게 점보다 넓게 잡는다 */
+.floating .stand-peg {
+  position: absolute;
+  bottom: -6px;
+  width: 32px;
+  min-width: 0;
+  height: 17px;
+  margin-left: -16px;
+  padding: 0;
+  background: none;
+  cursor: grab;
+}
+
+.stand-peg::after {
+  content: '';
+  position: absolute;
+  left: 12.5px;
+  top: 4.5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #f0bd74, #a8651c 75%);
+  box-shadow: 0 1px 2px #0006;
+}
+
+/* 꽂힌 노트는 밑이 평평하고 그림자가 번지지 않아야 받침에 선 것처럼 보인다 */
+.floating.docked.binder-closed .binder-cover svg {
+  border-radius: 4px 9px 2px 2px;
+  box-shadow: 0 1px 1px #0008, 2px 0 5px #0003;
+}
+
+html.dark .stand-ledge {
+  background: linear-gradient(#45454b, #56565d 5px, #9b9ba2 5px 6px, #77777e 6px, #5f5f66);
+  box-shadow: 0 3px 6px #0008;
+}
+
+.floating .stand-fold {
+  position: absolute;
+  right: -15px;
+  top: 28px;
+  width: 16px;
+  min-width: 0;
+  height: 34px;
+  padding: 0;
+  border-radius: 0 8px 8px 0;
+  background: #c58334;
+  color: #fff;
+  box-shadow: 2px 1px 4px #0003;
+}
+
+.floating.stand.movable {
+  cursor: grab;
+}
+
+.floating.stand.right .stand-fold {
+  right: auto;
+  left: -15px;
+  border-radius: 8px 0 0 8px;
+  box-shadow: -2px 1px 4px #0003;
+}
+
+.floating.stand.folded {
+  --w: 0px;
+  height: 94px;
+}
+
+.floating.stand.folded .stand-fold {
+  right: -18px;
+  width: 18px;
+}
+
+.floating.stand.folded.right .stand-fold {
+  right: auto;
+  left: -18px;
+}
+
+/* 받침대 손잡이를 위(늘리기)·아래(접기) 둘로 나눈 모습 */
+.floating .stand-grow {
+  top: 12px;
+  height: 33px;
+}
+
+.floating .stand-shrink {
+  top: 48px;
+  height: 33px;
+}
+
+/* 노트를 더 만드는 빈 칸 */
+.floating .stand-add {
+  position: absolute;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: 54px;
+  min-width: 0;
+  height: 70px;
+  padding: 0;
+  border: 2px dashed #fff;
+  border-radius: 4px 9px 3px 3px;
+  background: #ffffff38;
+  color: #5b4327;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* 일기 만들기 장의 저장·삭제. 두 줄의 폭을 같게 해 아이콘을 왼쪽에 맞춘다 */
+.xkeep {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 170px;
+  margin-top: auto;
+  padding-bottom: 8px;
+}
+
+/* 삭제를 한 번 눌렀을 때. 원래 단추와 같은 크기의 붉은 테두리이고, 한 번 더 누르면 지운다 */
+.xkeep .xsure {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  height: 40px;
+  /* 테두리 2px를 더해 아이콘이 다른 단추와 같은 자리에 온다 */
+  padding: 0 0 0 12px;
+  border: 2px solid #d9453f;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  line-height: 1.25;
+}
+
+.xsure strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.xsure small {
+  margin-left: 24px;
+  font-size: 9.5px;
+  opacity: 0.75;
+}
+
+/* 필기도구 고르기: 그림 밑에 이름 */
+.tool-popover > .writers {
+  gap: 4px;
+}
+
+.tool-popover .writers button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 52px;
+  height: auto;
+  min-width: 0;
+  padding: 6px 0;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.writer-icon {
+  flex: none;
+}
+
+.tool-popover > .nib-slider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0 2px;
+  font-size: 13px;
+}
+
+.nib-slider input {
+  width: 150px;
+}
+
+.nib-slider output {
+  min-width: 1.5em;
+}

@@ -1,4 +1,5 @@
 // 보낼 파일을 친구에게 건넨다. 안드로이드 앱은 공유 창을, 웹은 공유 창이나 내려받기를 쓴다.
+import { download } from '../store/files';
 import { isNative } from '../store/standalone';
 
 interface Files {
@@ -26,11 +27,6 @@ export async function deliver(text: string, slot = 1): Promise<string> {
       // 공유 창을 못 열면 내려받기로 넘어간다.
     }
   }
-  const url = URL.createObjectURL(file);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = NAME;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  download(NAME, file);
   return '교환일기 파일을 내려받습니다. 다운로드 폴더의 파일을 친구에게 보내 주세요.';
 }

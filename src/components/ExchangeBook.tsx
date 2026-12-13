@@ -1,4 +1,5 @@
 // 교환일기: 둘이서 번갈아 한 장씩 쓰는 8공 노트. 파일로 주고받는다.
+import { pickFile } from '../store/files';
 import { createPortal } from 'react-dom';
 import { Bookmark, CalendarDays, Ellipsis, FileDown, ImagePlus, Pencil, PenLine, Save, Send, Trash2 } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
@@ -285,12 +286,7 @@ export function ExchangeBook({ onRemove, slot, name: title, spot, onMove, cover,
   };
 
   const pick = (done: (text: string) => Promise<string>) => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.json,application/json';
-    input.onchange = () => {
-      const file = input.files?.[0];
-      if (!file) return;
+    picking.current = pickFile('.json,application/json', (file) => {
       file
         .text()
         .then(done)
@@ -298,22 +294,13 @@ export function ExchangeBook({ onRemove, slot, name: title, spot, onMove, cover,
           console.error('교환일기 파일을 가져오지 못했습니다.', cause);
           onNotice(cause instanceof Error ? cause.message : '파일을 가져오지 못했습니다.');
         });
-    };
-    picking.current = input;
-    input.click();
+    });
   };
   /** 내 사진을 골라 표지로 넣고 바로 쓴다 */
   const addCover = () => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/*';
-    input.onchange = () => {
-      const file = input.files?.[0];
-      if (!file) return;
+    picking.current = pickFile('image/*', (file) => {
       assets.add(file, 'cover').then(onCover, (cause: unknown) => onNotice(cause instanceof Error ? cause.message : '이미지를 넣지 못했습니다.'));
-    };
-    picking.current = input;
-    input.click();
+    });
   };
   const take = (text: string) =>
     exchange.receive(text, name).then((added) => {

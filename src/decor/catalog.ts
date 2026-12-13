@@ -1,5 +1,5 @@
 // 스티커 전체 목록. 기본 8장(art.ts)에 다꾸 재료와 기록 칸(trackers.ts)을 더한다. 그림은 모두 직접 그린 것.
-import { ART_PAGES, INK, a, box, circle, fill, heart, line, oval, star, text, type Art, type ArtPage, type Shape } from './art';
+import { ART_PAGES, INK, a, box, circle, fill, heart, line, oval, text, type Art, type ArtPage, type Shape } from './art';
 import { EXTRA, skyClip } from './extra';
 import { LOGO, PLANTS, TICKETS, TREES } from './pictures';
 import { RETIRED, TRACKERS } from './trackers';

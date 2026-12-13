@@ -1,0 +1,986 @@
+/* ── 꾸미기 ── */
+.surface > svg.decor,
+.surface > svg.decor-selection {
+  pointer-events: none;
+  overflow: visible;
+}
+
+.surface > svg.decor-selection {
+  z-index: 2;
+}
+
+.floating {
+  position: fixed;
+  z-index: 8;
+  width: var(--w);
+  height: max-content;
+  touch-action: none;
+}
+
+.floating button {
+  touch-action: none;
+}
+
+.rack {
+  --w: 118px;
+  display: grid;
+  justify-items: center;
+  padding: 4px 4px 6px;
+  border-radius: 10px;
+  /* 나무 틀 */
+  background: repeating-linear-gradient(93deg, #0000 0 11px, #8a5f2f14 11px 13px), linear-gradient(#dcbb8c, #c0955f);
+  box-shadow: 0 4px 12px #0004, inset 0 0 0 2px #ffffff40;
+}
+
+.rack-top {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  cursor: grab;
+}
+
+.rack-top button {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #5b4327;
+  white-space: nowrap;
+}
+
+.rack-top button:disabled {
+  opacity: 0.35;
+}
+
+/* 제자리의 걸이: 노트 받침대에서 조금 띄워 시작해 화면 아래 끝 조금 위까지. 끌기 시작하면 보통 걸이가 된다 */
+.floating.rack.fresh:not(.dragging) {
+  top: 190px !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: calc(100dvh - 212px);
+}
+
+.rack.fresh:not(.dragging) .shelves {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  align-content: start;
+}
+
+.shelves {
+  display: grid;
+  gap: 3px;
+  max-height: calc(100dvh - 250px);
+  overflow: hidden auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+/* 한 칸: 양옆 나무 기둥, 가로지른 막대, 아래의 톱날 */
+.shelf {
+  position: relative;
+  display: flex;
+  width: 106px;
+  padding: 0 2px;
+  border-inline: 3px solid #96693a;
+  background: linear-gradient(#f4f4f4, #8d9299) 0 19px / 100% 4px no-repeat;
+}
+
+.shelf::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 45px;
+  height: 6px;
+  pointer-events: none;
+  background: linear-gradient(135deg, #b9bec6 50%, #0000 51%) 0 0 / 5px 6px repeat-x, linear-gradient(225deg, #8d929b 50%, #0000 51%) 0 0 / 5px 6px repeat-x;
+  opacity: 0.85;
+}
+
+.rack .roll {
+  position: relative;
+  min-width: 32px;
+  width: 32px;
+  height: 58px;
+  padding: 0;
+  border-radius: 6px;
+  touch-action: pan-y;
+}
+
+.rack .roll[aria-pressed='true'] {
+  background: #fff9;
+}
+
+.rack .roll.pinned::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 5px;
+  width: 7px;
+  height: 14px;
+  background: #e8606f;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 70%, 0 100%);
+}
+
+/* 화면 아래에 놓으면 한 줄로 길게 눕는다 */
+.rack.flat {
+  --w: max-content;
+  display: flex;
+  align-items: center;
+  max-width: calc(100vw - 8px);
+  padding: 3px 6px;
+}
+
+.rack.flat .rack-top {
+  flex-direction: column;
+  width: auto;
+  flex-shrink: 0;
+}
+
+.rack.flat .rack-top button {
+  height: 20px;
+}
+
+.rack.flat .shelves {
+  display: block;
+  min-width: 0;
+  max-height: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  touch-action: pan-x;
+}
+
+.rack.flat .shelf {
+  width: max-content;
+}
+
+.rack.flat .roll {
+  touch-action: pan-x;
+}
+
+main.rack-bottom .stage {
+  margin-bottom: 64px;
+}
+
+main.rack-left .stage {
+  margin-left: 118px;
+}
+
+.pull-ghost {
+  position: fixed;
+  z-index: 30;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 8px #0005);
+}
+
+.pull-ghost svg {
+  width: 64px;
+  height: auto;
+}
+
+.pull-ghost.sticker svg {
+  width: 80px;
+}
+
+.binder-closed {
+  --w: 60px;
+}
+
+.binder-cover {
+  position: relative;
+  display: block;
+  width: 54px;
+  height: 70px;
+  padding: 0;
+  margin-left: 5px;
+  cursor: grab;
+}
+
+.binder-cover svg {
+  width: 100%;
+  height: 100%;
+  border-radius: 4px 12px 12px 4px;
+  box-shadow: 0 4px 10px #0005;
+}
+
+.rings {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  align-items: center;
+}
+
+.rings span {
+  width: 18px;
+  height: 7px;
+  border-radius: 4px;
+  background: linear-gradient(#fff, #9aa0a8 60%, #d6dade);
+  box-shadow: 0 1px 2px #0006;
+}
+
+.binder-cover .rings {
+  position: absolute;
+  inset: 4px auto 4px -6px;
+}
+
+.binder-cover .rings span {
+  width: 15px;
+  height: 5px;
+}
+
+.tab {
+  position: absolute;
+  min-width: 0;
+  padding: 0;
+  box-shadow: 1px 1px 4px #0004;
+}
+
+.tab.right {
+  right: -9px;
+  width: 16px;
+  height: 13%;
+  border-radius: 0 6px 6px 0;
+}
+
+.tab.top,
+.tab.bottom {
+  width: 13%;
+  height: 16px;
+}
+
+.tab.top {
+  top: -9px;
+  border-radius: 6px 6px 0 0;
+}
+
+.tab.bottom {
+  bottom: -9px;
+  border-radius: 0 0 6px 6px;
+}
+
+/* 덮은 책의 인덱스: 작은 책에는 납작한 색인표 모양으로 작게 */
+.binder-closed .tab.right {
+  right: -6px;
+  width: 14px;
+  height: 14%;
+  border-radius: 0 2px 2px 0;
+}
+
+.binder-closed .tab.top,
+.binder-closed .tab.bottom {
+  width: 22%;
+  height: 12px;
+}
+
+.binder-closed .tab.top {
+  top: -5px;
+  border-radius: 2px 2px 0 0;
+}
+
+.binder-closed .tab.bottom {
+  bottom: -5px;
+  border-radius: 0 0 2px 2px;
+}
+
+.binder-shut .tab.right {
+  right: -12px;
+  width: 24px;
+}
+
+.binder-shut .tab.top,
+.binder-shut .tab.bottom {
+  height: 24px;
+}
+
+.binder-shut .tab.top {
+  top: -12px;
+}
+
+.binder-shut .tab.bottom {
+  bottom: -12px;
+}
+
+.binder-shade {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  display: grid;
+  place-items: center;
+  background: #0006;
+}
+
+.floating.binder-open,
+.floating.binder-mini {
+  --full-w: min(540px, 92vw);
+  --full-h: min(360px, 78dvh);
+  --small: 0.34;
+  z-index: 9;
+  cursor: grab;
+}
+
+.floating.binder-open {
+  --w: var(--full-w);
+  height: var(--full-h);
+}
+
+.floating.binder-mini {
+  --w: calc(var(--full-w) * var(--small));
+  height: calc(var(--full-h) * var(--small));
+}
+
+.binder-body {
+  position: relative;
+  width: var(--full-w);
+  height: var(--full-h);
+  padding: 14px 14px 42px;
+}
+
+/* 펼친 모습 그대로 줄인다 */
+.binder-mini .binder-body {
+  transform: scale(var(--small));
+  transform-origin: left top;
+  pointer-events: none;
+}
+
+/* 아홉 개가 장을 가득 채운다 */
+.binder-page .stickers.nine {
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  align-content: stretch;
+}
+
+.binder-page .stickers.nine .pick {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+
+.binder-page .stickers.nine .pick svg {
+  width: 100%;
+  height: 100%;
+}
+
+.binder-restore {
+  position: absolute;
+  inset: 0;
+  min-width: 0;
+  height: auto;
+  cursor: grab;
+}
+
+.floating.binder-shut {
+  --w: min(250px, 60vw, 54dvh);
+  z-index: 9;
+}
+
+.binder-shut .binder-cover.big {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 200 / 260;
+  margin: 0;
+}
+
+.binder-cover.big .rings {
+  inset: 18px auto 18px -14px;
+}
+
+.binder-cover.big .rings span {
+  width: 36px;
+  height: 11px;
+}
+
+/* 스티커북의 단추는 작고 불투명하게 */
+.binder-open > .shut,
+.binder-mini > .shut,
+.binder-shut > .shut,
+.binder-small {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0;
+  /* 뒤가 비치는 흰색 */
+  background: #ffffff99;
+  color: #333;
+}
+
+.binder-open > .shut svg,
+.binder-mini > .shut svg,
+.binder-shut > .shut svg,
+.binder-small svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* 펼치거나 작게 한 책의 단추는 책 위쪽에 둔다. */
+.binder-open > .shut,
+.binder-mini > .shut {
+  top: -30px;
+}
+
+.binder-small {
+  position: absolute;
+  top: -30px;
+  right: 22px;
+  border-radius: 50%;
+  box-shadow: 0 1px 6px #0003;
+}
+
+.binder-page,
+.binder-open .turn,
+.binder-open .jump {
+  cursor: auto;
+}
+
+.jump {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  max-width: 62%;
+  height: 28px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0 10px;
+  background: #fffd;
+  font: inherit;
+  font-size: 12px;
+}
+
+.binder-skin {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px #0006;
+}
+
+.binder-paper {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 30px 1fr;
+  height: 100%;
+}
+
+.binder-paper > .rings span {
+  width: 40px;
+  height: 9px;
+}
+
+.binder-paper > .rings {
+  z-index: 1;
+}
+
+.binder-page {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  padding: 8px 12px;
+  background: #fffdf8;
+  border-radius: 8px;
+}
+
+.binder-page header {
+  justify-content: space-between;
+}
+
+.binder-page h3 {
+  color: #6b6056;
+}
+
+.mark-colors {
+  display: flex;
+  margin-left: auto;
+}
+
+.mark-colors button {
+  min-width: 17px;
+  width: 17px;
+  height: 22px;
+  padding: 0;
+}
+
+.mark-colors span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+/* 제목이 길면 줄여서 색 고르기와 단추가 밀려나지 않게 */
+.binder-page header h3 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stickers {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+}
+
+.pick {
+  min-width: 0;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.pick svg {
+  width: 100%;
+  height: 100%;
+}
+
+.pick.removing {
+  position: relative;
+}
+
+.pick.removing > svg:last-child {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 18px;
+  height: 18px;
+  padding: 2px;
+  color: #fff;
+  background: #e05260;
+  border-radius: 50%;
+}
+
+.pick.add,
+.swatch.add {
+  align-content: center;
+  gap: 4px;
+  border: 2px dashed #0003;
+  font-size: 12px;
+  color: #777;
+}
+
+/* 넣기 단추의 아이콘은 그림처럼 칸을 채우지 않는다 */
+.pick.add svg,
+.swatch.add svg {
+  width: 24px;
+  height: 24px;
+  box-shadow: none;
+}
+
+.covers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+  gap: 8px;
+  align-content: start;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.swatch {
+  min-width: 0;
+  height: auto;
+  aspect-ratio: 200 / 260;
+  padding: 3px;
+}
+
+.swatch svg {
+  width: 100%;
+  height: 100%;
+  border-radius: 5px;
+  box-shadow: 0 1px 4px #0004;
+}
+
+.turn,
+.shut {
+  position: absolute;
+  background: #fffc;
+  border-radius: 50%;
+  box-shadow: 0 1px 6px #0003;
+}
+
+.turn {
+  bottom: 4px;
+}
+
+.turn.prev {
+  left: 14px;
+}
+
+.turn.next {
+  right: 14px;
+}
+
+.shut {
+  top: -14px;
+  right: -14px;
+}
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  width: min(92vw, 560px);
+  /* 칸을 바꿔도 창 크기가 그대로다. */
+  height: min(88dvh, 620px);
+  overflow: hidden;
+  background: var(--ui, var(--paper));
+  border-radius: 16px;
+}
+
+.settings header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px 0 20px;
+}
+
+.settings header strong {
+  margin-right: auto;
+  font-size: 16px;
+}
+
+.settings .tabs {
+  display: flex;
+  margin: 6px 20px 0;
+  border-bottom: 1px solid #8884;
+}
+
+.settings .tabs button {
+  flex: 1;
+  height: 42px;
+  border-radius: 0;
+  border-bottom: 3px solid transparent;
+  color: #888;
+  font-weight: 700;
+}
+
+.settings .tabs button[aria-selected='true'] {
+  border-bottom-color: var(--accent);
+  color: inherit;
+}
+
+.settings-body {
+  display: grid;
+  grid-auto-rows: max-content;
+  gap: 8px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 20px 20px;
+}
+
+.settings-body section {
+  display: grid;
+  gap: 4px;
+}
+
+.switches {
+  display: grid;
+  border: 1px solid #8884;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.switches button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  height: auto;
+  min-height: 54px;
+  padding: 8px 14px;
+  border-radius: 0;
+  text-align: left;
+  font-size: 14px;
+}
+
+.switches button + button {
+  border-top: 1px solid #8883;
+}
+
+.switches small {
+  display: block;
+  font-size: 11.5px;
+  color: #888;
+}
+
+html.dark .switches small {
+  color: #bbb;
+}
+
+.switches i {
+  flex: none;
+  position: relative;
+  width: 42px;
+  height: 24px;
+  border-radius: 999px;
+  background: #8886;
+  transition: background 0.15s;
+}
+
+.switches i::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px #0005;
+  transition: left 0.15s;
+}
+
+.switches [aria-checked='true'] i {
+  background: var(--accent);
+}
+
+.switches [aria-checked='true'] i::after {
+  left: 21px;
+}
+
+.settings .hint {
+  font-size: 12px;
+  color: #888;
+}
+
+/* 흰색 점도 보이게 */
+.sheet-dot span {
+  box-shadow: 0 0 0 1px #0003;
+}
+
+.settings .covers {
+  min-height: auto;
+  overflow: visible;
+}
+
+.settings h3 {
+  font-size: 13px;
+  color: #777;
+}
+
+.settings .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.settings .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #0002;
+}
+
+.settings .shut {
+  position: static;
+}
+
+.theme-dot span {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+
+.decor-hint {
+  position: fixed;
+  z-index: 9;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+  padding: 4px 6px 4px 16px;
+  background: #000c;
+  color: #fff;
+  border-radius: 999px;
+  font-size: 13px;
+}
+
+.decor-hint button {
+  padding: 0 12px;
+  background: #fff;
+  color: #333;
+  border-radius: 999px;
+}
+
+.sheet-tools {
+  justify-self: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sheet-head {
+  justify-self: stretch;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+}
+
+.shrink,
+.add-photo {
+  background: #0000000d;
+}
+
+/* 붙인 것은 다이어리 밖으로 삐져나가지 않는다 */
+.surface > svg.decor {
+  overflow: hidden;
+}
+
+.rescue {
+  max-width: 420px;
+  margin: 15dvh auto;
+  padding: 0 20px;
+  text-align: center;
+  line-height: 1.6;
+}
+
+.rescue button {
+  margin: 4px;
+  padding: 10px 16px;
+  border: 1px solid #0002;
+  border-radius: 10px;
+  background: #fff;
+}
+
+/* 크게 보기: 창 크기는 도구줄과 상관없이 고정(꾸미기를 골라도 작아지지 않게), 걸이와 겹치지 않게 */
+/* 일기장 폭이 곧 쓰는 칸의 폭이다. 가운데 칸은 작게 두고 양옆 여백까지 쓴다(780:380). */
+.sheet {
+  grid-template-columns: minmax(0, 1fr);
+  width: min(100% - 16px, 1100px, (100dvh - 190px) * 910 / 380);
+  max-width: none;
+}
+
+.surface.large {
+  width: 100%;
+  aspect-ratio: 910 / 380;
+}
+
+main.rack-left .overlay {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  padding-left: 122px;
+}
+
+main:not(.rack-left) .overlay {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+
+main.rack-bottom .overlay {
+  padding-bottom: 70px;
+}
+
+main.rack-bottom .sheet {
+  width: min(100% - 16px, 1100px, (100dvh - 260px) * 910 / 380);
+}
+
+/* 붙인 것의 수정창 */
+.decor-menu {
+  position: fixed;
+  z-index: 25;
+  display: grid;
+  gap: 4px;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  padding: 8px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 6px 24px #0004;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.menu-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.menu-row > span {
+  width: 54px;
+  font-size: 12px;
+  color: #6b6056;
+}
+
+.decor-menu button {
+  min-width: 34px;
+  height: 30px;
+  padding: 0 4px;
+  color: #6b6056;
+}
+
+.decor-menu button.word {
+  padding: 0 8px;
+  font-size: 12px;
+  background: #0000000a;
+}
+
+.decor-menu button[aria-pressed='true'] {
+  background: #3b8fd433;
+  color: #1f5f93;
+}
+
+.decor-menu button.remove {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: #c43d4d;
+}
+
+.rack-remove {
+  width: 100%;
+  min-height: 24px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #a4303f;
+  background: #fff9;
+}
+
+/* 스티커북은 옆으로 밀면 넘긴다. 목록이 스크롤 영역이라, 막지 않으면 브라우저가 '뒤로 가기'로 받는다. */
+/* 손가락 밀기를 브라우저가 스크롤로 가져가면 넘기기가 끊긴다. */
+.binder-paper,
+.binder-paper .stickers,
+.binder-paper .covers {
+  touch-action: none;
+  overscroll-behavior: contain;
+}
+
+/* 화면이 낮아 스티커 칸을 위아래로 밀어야 할 때만 스크롤을 둔다. */
+@media (max-height: 460px) {
+  .binder-paper .stickers {
+    touch-action: pan-y;
+  }
+}
+
+/* 넘기는 동안에도 다음 넘기기를 받을 수 있게, 숨기지 않고 투명하게 둔다. */
+.binder-paper[style*='hidden'] {
+  visibility: visible !important;
+  opacity: 0;
+}
+
+html,
+body {
+  overscroll-behavior: none;
+}
+

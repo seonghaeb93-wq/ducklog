@@ -1,4 +1,5 @@
 // 꾸밈 설정 창: 테마, 속지, 가운데 선, 책 표지, 그림으로 저장
+import { pickFile } from '../store/files';
 import { FileDown, FileUp, ImageDown, ImagePlus, X } from 'lucide-react';
 import { useRef, useState, useSyncExternalStore } from 'react';
 import { COVERS, CoverFill } from '../covers';
@@ -81,28 +82,16 @@ export function Settings({ prefs, onChange, onSaveImage, onError, onClose }: Pro
   const custom = prefs.theme.startsWith('#');
 
   const addCover = () => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/*';
-    input.onchange = () => {
-      const file = input.files?.[0];
-      if (!file) return;
+    picking.current = pickFile('image/*', (file) => {
       assets.add(file, 'cover').then(
         (id) => onChange({ cover: id }),
         (cause: unknown) => onError(cause instanceof Error ? cause.message : '이미지를 넣지 못했습니다.'),
       );
-    };
-    picking.current = input;
-    input.click();
+    });
   };
   /** 고른 사진에서 가장 큰 그림을 따서 손잡이로 쓴다. 배경을 못 가리면 사진 그대로 */
   const addKnob = () => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/*';
-    input.onchange = () => {
-      const file = input.files?.[0];
-      if (!file) return;
+    picking.current = pickFile('image/*', (file) => {
       openPicture(file).then(
         (source) => {
           const [largest = source] = cutAuto(source, 20).sort((a, b) => b.width * b.height - a.width * a.height);
@@ -110,9 +99,7 @@ export function Settings({ prefs, onChange, onSaveImage, onError, onClose }: Pro
         },
         () => onError('이 이미지는 읽을 수 없어요. JPG나 PNG로 바꿔서 넣어 주세요.'),
       );
-    };
-    picking.current = input;
-    input.click();
+    });
   };
   const covers = [...COVERS, ...assets.list('cover').map((asset) => ({ id: asset.id, name: '내 사진' }))];
 

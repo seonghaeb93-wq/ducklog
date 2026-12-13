@@ -1,0 +1,690 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: system-ui, 'Noto Sans KR', sans-serif;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding: 8px;
+  gap: 8px;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.toolbar,
+nav {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  overflow-x: auto;
+  background: var(--ui, var(--paper));
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+
+/* 도구가 늘어나면 가로로 밀어서 본다 */
+.toolbar > * {
+  flex-shrink: 0;
+}
+
+/* 누를 때 잠깐 뜨는 파란 칠은 끄고, 눌린 상태는 단추 자체의 색으로만 보인다 */
+button,
+[role='button'] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+button[aria-pressed='true'] {
+  background: #0000001a;
+}
+
+button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.palette {
+  position: relative;
+  height: 36px;
+  /* 옆으로 미는 것은 색 쪽 넘기기다 */
+  touch-action: none;
+}
+
+/* 넘긴 쪽만 보이게. 숨은 쪽이 도구 모음의 스크롤 폭을 늘리지 않게 잘라 낸다. */
+.palette-window {
+  height: 100%;
+  overflow: hidden;
+}
+
+.palette-pages {
+  display: flex;
+  height: 100%;
+  transition: transform 0.2s;
+}
+
+.palette-pages > div {
+  display: flex;
+  flex: 0 0 100%;
+  justify-content: center;
+  gap: 2px;
+}
+
+.palette button.empty {
+  color: #999;
+}
+
+.palette-dots {
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+
+.palette-dots button {
+  min-width: 4px;
+  width: 4px;
+  height: 4px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.3;
+}
+
+.palette-dots button[aria-pressed='true'] {
+  background: var(--accent);
+  opacity: 1;
+}
+
+.size-slider {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+/* 밀어서 고르는 동안 도구 모음이 따라 밀리지 않게 */
+.size-slider input {
+  width: 130px;
+  height: 36px;
+  margin: 0;
+  background: none;
+  appearance: none;
+  touch-action: none;
+}
+
+/* 지난 만큼은 노트 색으로 */
+.size-slider input::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--accent) var(--level), #0000001a var(--level));
+}
+
+.size-slider input::-webkit-slider-thumb {
+  width: 10px;
+  height: 10px;
+  margin-top: -2px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 1px 3px #0005;
+  appearance: none;
+}
+
+.size-slider input.with-picture::-webkit-slider-thumb {
+  width: 26px;
+  height: 26px;
+  margin-top: -10px;
+  border-radius: 0;
+  background: var(--knob) center / contain no-repeat;
+  box-shadow: none;
+}
+
+.chip img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.knob-preview {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+
+.size-slider output {
+  width: 3ch;
+  text-align: right;
+}
+
+.size-dot {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+}
+
+.lock-switch {
+  position: absolute;
+  top: 2.5%;
+  right: 2%;
+  display: flex;
+  align-items: center;
+  touch-action: none;
+}
+
+.lock-switch button {
+  min-width: 26px;
+  height: 30px;
+  background: none;
+  color: var(--accent);
+  opacity: 0.35;
+}
+
+.lock-switch button[aria-pressed='true'] {
+  background: none;
+  opacity: 1;
+}
+
+.lock-switch input {
+  width: 34px;
+  height: 30px;
+  margin: 0;
+  background: none;
+  appearance: none;
+  touch-action: none;
+}
+
+.lock-switch input::-webkit-slider-runnable-track {
+  height: 2px;
+  background: var(--accent);
+}
+
+.lock-switch input::-webkit-slider-thumb {
+  width: 7px;
+  height: 7px;
+  margin-top: -2.5px;
+  border-radius: 50%;
+  background: var(--accent);
+  appearance: none;
+}
+
+.sheet-note {
+  justify-self: center;
+  font-size: 13px;
+  color: #888;
+}
+
+.page.locked .decor-selection,
+.page.locked .decor-menu {
+  display: none;
+}
+
+.textured .page:not(.closed),
+.textured .sheet {
+  background-image: var(--grain);
+}
+
+.settings .row .swatch {
+  flex: 0 0 auto;
+  width: 66px;
+  height: 69px;
+  aspect-ratio: auto;
+}
+
+.settings .row .swatch .paper-sample {
+  /* 하루 일기 장(350:380)에 여백을 더한 비율 */
+  width: 60px;
+  height: 63px;
+  background: #fff;
+  border-radius: 6px;
+}
+
+.paper-sample line {
+  stroke: #bdbdbd;
+  stroke-width: 5;
+}
+
+.paper-sample circle {
+  r: 8px;
+}
+
+.divider {
+  width: 1px;
+  height: 22px;
+  margin: 0 5px;
+  background: #0002;
+}
+
+.dot {
+  border-radius: 50%;
+  background: #555;
+}
+
+nav a {
+  padding: 8px 9px;
+  font-size: 14px;
+  white-space: nowrap;
+  text-decoration: none;
+  color: #666;
+  border-bottom: 2px solid transparent;
+}
+
+nav a[aria-current='page'] {
+  color: var(--accent);
+  font-weight: 700;
+  border-color: var(--accent);
+}
+
+[role='alert'] {
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #fff1c2;
+  font-size: 14px;
+}
+
+/* 확대한 페이지는 네모 칸에서 잘리지 않고 화면 끝까지 간다. 도구들은 그 위에 뜬다. */
+main {
+  position: relative;
+  overflow: hidden;
+}
+
+main > header {
+  position: relative;
+  z-index: 12;
+}
+
+.stage {
+  position: relative;
+  /* 확대는 직접 처리한다 */
+  touch-action: none;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+
+/* 속지 바탕. 확대하면 장이 따로 겹쳐 그려져 뒤의 표지가 속지를 덮으므로, 표지보다 위에 한 겹 깐다. */
+.page:not(.closed)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: inherit;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.page {
+  position: relative;
+  /* 옆의 책장 두께와 월 인덱스 자리를 남긴다 */
+  width: min(100cqw - 110px, 160cqh - 48px);
+  aspect-ratio: 16 / 10;
+  background: var(--paper);
+  border-radius: 12px;
+  box-shadow: 0 2px 14px #0002;
+}
+
+.surface {
+  position: relative;
+  /* 안쪽 겹침 순서가 크게 보기 창 위로 새지 않게 */
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.surface > svg,
+.surface > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.surface.panel {
+  position: absolute;
+}
+
+.panel-buttons {
+  position: absolute;
+  display: flex;
+  gap: 4px;
+  /* 점선 테두리 안쪽, 오른쪽 위 */
+  transform: translateY(4px);
+}
+
+.panel-buttons button {
+  min-width: 28px;
+  height: 28px;
+  font-size: 14px;
+  background: #0000000d;
+}
+
+.overlay {
+  position: fixed;
+  z-index: 6;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #0007;
+}
+
+.sheet {
+  display: grid;
+  justify-items: center;
+  background: var(--paper);
+  border-radius: 14px;
+}
+
+.sheet .close {
+  padding: 0 12px;
+  background: #0000000d;
+}
+
+.surface.large {
+  /* 35:38 = 패널 비율 */
+  height: auto;
+}
+
+button.chip {
+  padding: 0 9px;
+  font-size: 13px;
+}
+
+.corner-tools {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.zoom-reset {
+  display: flex;
+  gap: 6px;
+  padding: 0 14px;
+  font-size: 13px;
+  background: var(--ui, var(--paper));
+  box-shadow: 0 2px 10px #0003;
+}
+
+.pen-debug {
+  position: fixed;
+  left: 10px;
+  bottom: 10px;
+  padding: 8px 12px;
+  font-size: 13px;
+  background: #000c;
+  color: #fff;
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+}
+
+.picker {
+  position: fixed;
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 252px;
+  padding: 14px 20px;
+  overflow-y: auto;
+  background: var(--ui, var(--paper));
+  border-radius: 16px;
+  box-shadow: 0 6px 28px #0004;
+}
+
+.picker > * {
+  flex-shrink: 0;
+}
+
+.rainbow {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: conic-gradient(from 90deg, red, yellow, lime, cyan, blue, magenta, red);
+}
+
+.rainbow span {
+  width: 12px;
+  height: 12px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+
+.wheel {
+  position: relative;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.wheel canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.knob {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 4px #0009;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.picker input[type='range'] {
+  appearance: none;
+  width: 100%;
+  height: 14px;
+  border-radius: 7px;
+}
+
+.picker input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #888;
+  box-shadow: 0 0 4px #0009;
+}
+
+.slots {
+  display: flex;
+  gap: 8px;
+}
+
+.slots button {
+  border: 1px solid #0002;
+  border-radius: 50%;
+}
+
+.slots button[aria-pressed='true'] {
+  outline: 2px solid #555;
+  outline-offset: 2px;
+}
+
+.hint {
+  font-size: 11px;
+  color: #888;
+}
+
+.slots button.dropper {
+  border-color: transparent;
+  background: #0000000d;
+}
+
+.code {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  font-size: 13px;
+}
+
+.code input {
+  width: 100px;
+  padding: 6px 8px;
+  border: 1px solid #0003;
+  border-radius: 8px;
+  font: 14px ui-monospace, monospace;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.picking svg {
+  position: absolute;
+  pointer-events: none;
+}
+
+.picking .drop {
+  filter: drop-shadow(0 3px 6px #0006);
+}
+
+.picking {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.picking p {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  white-space: nowrap;
+  background: #000c;
+  color: #fff;
+  border-radius: 999px;
+  font-size: 14px;
+}
+
+.pen-test {
+  position: fixed;
+  right: 10px;
+  bottom: 60px;
+  z-index: 9;
+  width: 320px;
+  height: 180px;
+  overflow: hidden;
+  padding: 10px;
+  font-size: 18px;
+  line-height: 2;
+  background: #fff;
+  border: 2px dashed #888;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.notice {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 10px 18px;
+  background: #fffffff2;
+  color: #3a332c;
+  box-shadow: 0 2px 12px #0003;
+  border-radius: 999px;
+  font-size: 14px;
+}
+
+html.dark .notice {
+  background: #000c;
+  color: #fff;
+  box-shadow: none;
+}
+
+.tool-popover {
+  position: fixed;
+  z-index: 11;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: var(--ui, var(--paper));
+  border-radius: 16px;
+  box-shadow: 0 6px 28px #0004;
+}
+
+.tool-popover > div {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* S펜 버튼을 누른 동안에만 깔리는 보이지 않는 글자판 */
+.surface,
+.barrel-grid {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.barrel-grid {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  white-space: pre;
+  font: 10px/9px ui-monospace, monospace;
+  color: transparent;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.barrel-grid::selection {
+  background: transparent;
+  color: transparent;
+}
+

@@ -1,8 +1,10 @@
+import type { ExtraDiary } from './store/backupFormat';
+import { pickFile } from './store/files';
 import { COVERS } from './covers';
 import { exchangeAt } from './exchange/store';
 import { tapOnlyCloses } from './ink/dismiss';
 import { ImagePlus, Maximize2, Minimize2, RotateCcw, X } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, useMemo } from 'react';
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, useMemo } from 'react';
 import { config } from '../diary.config';
 import { LAST_LEAF, leafFromHash, leafHash, leafName, leafOfMonth, monthOf } from './book';
 import { PAGE, PANEL, calendarCells, cellAt, dateKey, miniCells, monthKey } from './calendar/grid';
@@ -16,7 +18,6 @@ import { InkSurface, type Brush } from './components/InkSurface';
 import { UpdateButton } from './components/UpdateButton';
 import { MonthBackground } from './components/MonthBackground';
 import { PanelBackground } from './components/PanelBackground';
-import { PenDebug } from './components/PenDebug';
 import { Settings } from './components/Settings';
 import { ExchangeBook } from './components/ExchangeBook';
 import { StickerBinder } from './components/StickerBinder';
@@ -36,6 +37,7 @@ import { sheetTheme, themeFor } from './themes';
 import { eraser, pencil, pointerTools, sticker, tape } from './tools';
 import type { AppActions, PointerTool } from './tools/types';
 
+const PenDebug = lazy(() => import('./components/PenDebug').then((module) => ({ default: module.PenDebug })));
 const holidays = holidaysFor(config.country, config.year);
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const YEAR_ID = `year:${config.year}`;
@@ -60,6 +62,10 @@ const NOTEBOOKS = [
   { id: 'binder', name: '스티커 다이어리' },
   { id: 'exchange', name: '교환일기' },
 ];
+/** 받침대에서 쓰는 교환일기의 이름표 */
+const diaryId = (slot: number) => (slot === 1 ? 'exchange' : `exchange${slot}`);
+type DiaryChange = Partial<Omit<ExtraDiary, 'slot'>>;
+type Diary = ExtraDiary & { name: string; change(change: DiaryChange): void };
 /** 받침대에 둘 수 있는 노트의 수 */
 const MOST_NOTES = 5;
 
@@ -114,7 +120,7 @@ export function App() {
   };
   /** 교환일기 한 권을 내용째 삭제한다 */
   const removeDiary = (slot: number) => {
-    const id = slot === 1 ? 'exchange' : `exchange${slot}`;
+    const id = diaryId(slot);
     exchangeAt(slot).clear();
     localStorage.removeItem(slot === 1 ? 'diary.exchange.book' : `diary.exchange.book.${slot}`);
     const now = prefs.get();
@@ -125,6 +131,24 @@ export function App() {
   };
   const changeExtra = (slot: number, change: Partial<(typeof extras)[number]>) =>
     prefs.set({ extraDiaries: prefs.get().extraDiaries.map((extra) => (extra.slot === slot ? { ...extra, ...change } : extra)) });
+  /** 펼 수 있는 교환일기들. 첫 권만 설정의 다른 칸에 저장돼 있어 여기서 모양을 맞춘다 */
+  const diaries: Diary[] = [
+    ...(look.exchangeRemoved
+      ? []
+      : [
+          {
+            slot: 1,
+            name: '교환일기',
+            docked: look.exchangeDocked,
+            spot: look.exchange,
+            cover: look.exchangeCover,
+            marks: look.exchangeMarks,
+            change: ({ docked, spot, cover, marks }: DiaryChange) =>
+              prefs.set({ ...(docked !== undefined && { exchangeDocked: docked }), ...(spot && { exchange: spot }), ...(cover && { exchangeCover: cover }), ...(marks && { exchangeMarks: marks }) }),
+          },
+        ]),
+    ...extras.map((extra) => ({ ...extra, name: `교환일기 ${extra.slot}`, change: (change: DiaryChange) => changeExtra(extra.slot, change) })),
+  ];
 
   const zoom = useZoom({
     canNext: leaf < LAST_LEAF,
@@ -312,12 +336,7 @@ export function App() {
 
   /** 사진을 골라 크게 보기의 왼쪽 여백에 붙인다 */
   const addPhoto = () => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/*';
-    input.onchange = () => {
-      const file = input.files?.[0];
-      if (!file) return;
+    photoInput.current = pickFile('image/*', (file) => {
       assets.add(file, 'sticker').then(
         (asset) => {
           const current = store.items(panelId);
@@ -327,9 +346,7 @@ export function App() {
         },
         (cause: unknown) => setNotice(cause instanceof Error ? cause.message : '사진을 넣지 못했습니다.'),
       );
-    };
-    photoInput.current = input;
-    input.click();
+    });
   };
 
   return (
@@ -481,47 +498,27 @@ export function App() {
         onError={setNotice}
       />
       <BookStand canAdd={canAdd} wide={widened} onWide={setWidened} onAdd={addDiary} movable={look.standMove} notes={shelved} onOrder={(standOrder) => prefs.set({ standOrder })} spot={look.stand} onMove={(stand) => prefs.set({ stand })} folded={look.standFolded} onFold={(standFolded) => prefs.set({ standFolded })} />
-      {!look.exchangeRemoved && <ExchangeBook
-        onRemove={() => removeDiary(1)}
-        slot={1}
-        name="교환일기"
-        dock={{ on: look.exchangeDocked, folded: look.standFolded, slot: slotOf('exchange'), set: (exchangeDocked) => prefs.set({ exchangeDocked }) }}
-        photoFrame={look.photoFrame}
-        calendarTheme={themeFor(look.theme)}
-        lunar={look.lunar}
-        spot={look.exchange}
-        onMove={(exchange) => prefs.set({ exchange })}
-        cover={look.exchangeCover}
-        onCover={(exchangeCover) => prefs.set({ exchangeCover })}
-        marks={look.exchangeMarks}
-        onMarks={(exchangeMarks) => prefs.set({ exchangeMarks })}
-        // 교환일기 속지는 늘 흰 종이라 어두운 속지용 색 바꿈을 쓰지 않는다.
-        ink={{ brush, lassoWith: common.lassoWith, tapUndo: look.tapUndo, shapeFix: look.shapeFix, finger: look.finger, mouse: common.mouse, night: false, onUndo: actions.undo, onPlaced: common.onPlaced }}
-        paper="#fffdf8"
-        onNotice={setNotice}
-        onVisible={(ids) => setOpenIds((all) => ({ ...all, 1: ids }))}
-      />}
-      {extras.map((extra) => (
+      {diaries.map((diary) => (
         <ExchangeBook
-          key={extra.slot}
-          onRemove={() => removeDiary(extra.slot)}
-          slot={extra.slot}
-          name={`교환일기 ${extra.slot}`}
-          dock={{ on: extra.docked, folded: look.standFolded, slot: slotOf(`exchange${extra.slot}`), set: (docked) => changeExtra(extra.slot, { docked }) }}
+          key={diary.slot}
+          slot={diary.slot}
+          name={diary.name}
+          onRemove={() => removeDiary(diary.slot)}
+          dock={{ on: diary.docked, folded: look.standFolded, slot: slotOf(diaryId(diary.slot)), set: (docked) => diary.change({ docked }) }}
           photoFrame={look.photoFrame}
           calendarTheme={themeFor(look.theme)}
           lunar={look.lunar}
-          spot={extra.spot}
-          onMove={(spot) => changeExtra(extra.slot, { spot })}
-          cover={extra.cover}
-          onCover={(cover) => changeExtra(extra.slot, { cover })}
-          marks={extra.marks}
-          onMarks={(marks) => changeExtra(extra.slot, { marks })}
+          spot={diary.spot}
+          onMove={(spot) => diary.change({ spot })}
+          cover={diary.cover}
+          onCover={(cover) => diary.change({ cover })}
+          marks={diary.marks}
+          onMarks={(marks) => diary.change({ marks })}
           // 교환일기 속지는 늘 흰 종이라 어두운 속지용 색 바꿈을 쓰지 않는다.
           ink={{ brush, lassoWith: common.lassoWith, tapUndo: look.tapUndo, shapeFix: look.shapeFix, finger: look.finger, mouse: common.mouse, night: false, onUndo: actions.undo, onPlaced: common.onPlaced }}
           paper="#fffdf8"
           onNotice={setNotice}
-          onVisible={(ids) => setOpenIds((all) => ({ ...all, [extra.slot]: ids }))}
+          onVisible={(ids) => setOpenIds((all) => ({ ...all, [diary.slot]: ids }))}
         />
       ))}
       <StickerBinder
@@ -553,7 +550,11 @@ export function App() {
           {notice}
         </p>
       )}
-      {(import.meta.env.VITE_PEN_DEBUG || new URLSearchParams(location.search).has('pen')) && <PenDebug />}
+      {(import.meta.env.VITE_PEN_DEBUG || new URLSearchParams(location.search).has('pen')) && (
+        <Suspense fallback={null}>
+          <PenDebug />
+        </Suspense>
+      )}
     </main>
   );
 }

@@ -55,6 +55,9 @@ interface Props {
   children?: ReactNode;
 }
 
+/** 도구 모음 아래로 책의 ✕·작게 단추(책 위 30px)가 다 보이는 높이 */
+const BUTTONS = 90;
+
 export function BookShell({ name, word, cover, spot, onMove, marks, onMarks, book, shell, extra, fallback = { x: 0.003, y: 0.095 }, page, menuRows, pinch, dock, children }: Props) {
   const { view, setView, open, shown, spreads, body, paper, shutCover, pressed, flicked, openBook, turnTo, swipe, openAt, goTo } = shell;
   const front = (
@@ -93,7 +96,7 @@ export function BookShell({ name, word, cover, spot, onMove, marks, onMarks, boo
           }
         }
         flicked.current = false;
-      }} pinch={pinch} className={`binder-${view === 'icon' ? 'closed' : view}${extra ? ` ${extra}` : ''}${dock.on ? ' docked' : ''}`} label={name} canDrag={(element) => !element.closest(grips)}>
+      }} pinch={pinch} minTop={view === 'icon' ? 0 : BUTTONS} className={`binder-${view === 'icon' ? 'closed' : view}${extra ? ` ${extra}` : ''}${dock.on ? ' docked' : ''}`} label={name} canDrag={(element) => !element.closest(grips)}>
       {view === 'icon' && (
         <button className="binder-cover" aria-label={`${name} 열기`} onClick={() => setView('shut')}>
           {front}

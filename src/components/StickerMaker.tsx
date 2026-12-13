@@ -1,4 +1,5 @@
 // 스티커 만들기: 사진에서 누끼를 따서 이름 붙인 장에 넣는다. 사진은 기기 밖으로 나가지 않는다.
+import { pickFile } from '../store/files';
 import { Undo2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -85,12 +86,7 @@ export function StickerMaker({ pages, initial, onMake, onClose }: Props) {
   useEffect(() => paint());
 
   const choose = () => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/*';
-    input.onchange = () => {
-      const file = input.files?.[0];
-      if (!file) return;
+    picking.current = pickFile('image/*', (file) => {
       if (!file.type.startsWith('image/') || file.type.includes('svg')) {
         setMessage('사진이나 그림 파일만 넣을 수 있어요.');
         return;
@@ -103,9 +99,7 @@ export function StickerMaker({ pages, initial, onMake, onClose }: Props) {
         },
         () => setMessage('이 이미지는 읽을 수 없어요. JPG나 PNG로 바꿔서 넣어 주세요.'),
       );
-    };
-    picking.current = input;
-    input.click();
+    });
   };
 
   const at = (event: React.PointerEvent): [number, number] => {

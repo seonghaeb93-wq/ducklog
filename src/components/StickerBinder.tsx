@@ -1,6 +1,7 @@
 // 8공 스티커 다이어리. 놓인 자리에서 펼쳐지고, 펼친 채로 다이어리에 붙인다.
+import { pickFile } from '../store/files';
 import type { Dock } from './book/BookShell';
-import { Bookmark, ImagePlus, Pencil, Trash2 } from 'lucide-react';
+import { Bookmark, Frame, ImagePlus, Pencil, Scissors, Trash2 } from 'lucide-react';
 import { useRef, useState, useSyncExternalStore } from 'react';
 import { COVERS, CoverFill } from '../covers';
 import { ALL_PAGES, PAGE_NO } from '../decor/catalog';
@@ -130,19 +131,12 @@ export function StickerBinder({ spot, onMove, cover, onCover, marks, onMarks, or
     onMarks(next);
   };
   const addImage = (kind: 'sticker' | 'cover') => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/*';
-    input.onchange = () => {
-      const chosen = input.files?.[0];
-      if (!chosen) return;
+    picking.current = pickFile('image/*', (chosen) => {
       assets.add(chosen, kind).then(
         (id) => kind === 'cover' && onCover(id),
         (cause: unknown) => onError(cause instanceof Error ? cause.message : '이미지를 넣지 못했습니다.'),
       );
-    };
-    picking.current = input;
-    input.click();
+    });
   };
 
   /**
@@ -249,7 +243,7 @@ export function StickerBinder({ spot, onMove, cover, onCover, marks, onMarks, or
   const names = new Map([...ALL_PAGES.flatMap((p) => p.arts), ...LOGO.arts].map((art) => [art.id, art.name]));
   const page = (index: number) => {
     const leaf = book[index];
-    // 장이 홀수면 마지막 짝은 종이 없이 비워 둔다. 한 장만 남았는데 빈 종이가 붙어 보이지 않게.
+    // 장이 홀수면 마지막 짝은 아무것도 적지 않은 빈 종이를 둔다.
     if (!leaf) return <section className="binder-page blank" key={`empty-${index}`} aria-hidden />;
     const mark = marks[leaf.key];
     return (
@@ -303,15 +297,6 @@ export function StickerBinder({ spot, onMove, cover, onCover, marks, onMarks, or
             <Bookmark size={18} fill={mark?.color ?? 'none'} aria-hidden />
           </button>
         </header>
-        {leaf.kind === 'mine' && (
-          <div className="mine-tools">
-            <button onClick={() => setMaking('')}>스티커 만들기 (누끼)</button>
-            <button onClick={() => addImage('sticker')}>그림 넣기</button>
-            <button aria-pressed={framed} onClick={() => setFramed(!framed)}>
-              사진 틀 {framed ? '켬' : '끔'}
-            </button>
-          </div>
-        )}
         {leaf.kind === 'cover' ? (
           <div className="covers">
             {leaf.ids.map((id) =>
@@ -331,6 +316,25 @@ export function StickerBinder({ spot, onMove, cover, onCover, marks, onMarks, or
             {leaf.ids.map((id) =>
               leaf.kind === 'art' || names.has(id) ? sticker(leaf, id, id, names.get(id)!) : sticker(leaf, id, leaf.kind === 'mine' && framed ? `frame:${id}` : id, leaf.name, id),
             )}
+          </div>
+        )}
+        {leaf.kind === 'mine' && (
+          <div className="mine-tools">
+            <button onClick={() => setMaking('')}>
+              <Scissors size={18} aria-hidden />
+              스티커 만들기
+              <small>누끼</small>
+            </button>
+            <button onClick={() => addImage('sticker')}>
+              <ImagePlus size={18} aria-hidden />
+              그림 넣기
+              <small>사진 그대로</small>
+            </button>
+            <button aria-pressed={framed} onClick={() => setFramed(!framed)}>
+              <Frame size={18} aria-hidden />
+              사진 프레임
+              <small>{framed ? 'ON' : 'OFF'}</small>
+            </button>
           </div>
         )}
       </section>

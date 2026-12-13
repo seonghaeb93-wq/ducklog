@@ -16,13 +16,15 @@ interface Props {
   canDrag?(element: Element): boolean;
   /** 두 손가락으로 확대하는 도구함 */
   pinch?: Pinch;
+  /** 위에 이만큼은 비운다(px). 위에 붙은 단추가 도구 모음에 가리지 않게 */
+  minTop?: number;
   children: ReactNode;
 }
 
 /** 아래 끝에서 이만큼 안에서 놓으면 바닥에 붙는다(px) */
 const DOCK = 70;
 
-export function Floating({ spot, fallback, onMove, className, label, canDrag, pinch, children }: Props) {
+export function Floating({ spot, fallback, onMove, className, label, canDrag, pinch, minTop = 0, children }: Props) {
   const [dragged, setDragged] = useState<Spot | null>(null);
   /** 마지막 누름이 끌기였는지 */
   const moved = useRef(false);
@@ -85,7 +87,7 @@ export function Floating({ spot, fallback, onMove, className, label, canDrag, pi
       className={`floating ${className}${dragged ? ' dragging' : ''}`}
       aria-label={label}
       // 화면 밖으로 나가지 않게 남은 폭 안에서 놓는다.
-      style={{ left: `min(${at.x * 100}vw, max(0px, calc(100vw - ${size.width + 4}px)))`, top: `min(${at.y * 100}dvh, max(0px, calc(100dvh - ${size.height + 4}px)))`, ...(pinch && pinch.view.scale > 1 && ({ transform: `translate(${pinch.view.x}px, ${pinch.view.y}px) scale(${pinch.view.scale})`, '--pinch': pinch.view.scale } as CSSProperties)) }}
+      style={{ left: `min(${at.x * 100}vw, max(0px, calc(100vw - ${size.width + 4}px)))`, top: `max(${minTop}px, min(${at.y * 100}dvh, calc(100dvh - ${size.height + 4}px)))`, ...(pinch && pinch.view.scale > 1 && ({ transform: `translate(${pinch.view.x}px, ${pinch.view.y}px) scale(${pinch.view.scale})`, '--pinch': pinch.view.scale } as CSSProperties)) }}
       onPointerDownCapture={pinch?.down}
       onPointerDown={startDrag}
       // 끌어 옮긴 뒤의 클릭은 무시한다.

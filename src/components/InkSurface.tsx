@@ -291,7 +291,6 @@ export function InkSurface({ id, width, height, pad = 0, brush, zoom = 1, finger
   /** 꾸미기를 누른 것이면 옮기기·크기 바꾸기를 시작하고 true */
   function grabDecor(event: React.PointerEvent, point: Point, current: Item[], canPick: boolean): boolean {
     const [x, y] = point;
-    const pen = event.pointerType === 'pen';
     const selected = current.filter(isDecor).find((item) => item.id === chosen);
     let mode: 'move' | 'resize' | 'remove' | 'edit' | 'flip' = 'move';
     let item: DecorItem | undefined;

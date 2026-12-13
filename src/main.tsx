@@ -4,7 +4,13 @@ import { Rescue } from './components/Rescue';
 import { assets } from './store/assets';
 import './store/install';
 import { store } from './store/surfaces';
-import './styles.css';
+import './styles/base.css';
+import './styles/book.css';
+import './styles/decor.css';
+import './styles/binder.css';
+import './styles/text.css';
+import './styles/exchange.css';
+import './styles/stand.css';
 import { TEXT_CSS } from './text/html';
 
 document.head.appendChild(document.createElement('style')).textContent = TEXT_CSS;

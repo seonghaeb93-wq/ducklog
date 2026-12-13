@@ -1,3 +1,4 @@
+import { download } from '../store/files';
 import { NIGHT_TEXT, TEXT_CSS } from '../text/html';
 // 지금 펼친 장을 PNG 파일로 저장한다. 페이지의 SVG와 필기 캔버스를 겹쳐 그린다.
 const SCALE = 2;
@@ -87,10 +88,5 @@ export async function saveImage(page: HTMLElement, paper: string, name: string, 
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
   if (!blob) throw new Error('그림 파일을 만들지 못했습니다.');
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `${name}.png`;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  download(`${name}.png`, blob);
 }
