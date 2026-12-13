@@ -7,7 +7,7 @@ import { tapOnlyCloses } from './ink/dismiss';
 import { BookOpen, ImagePlus, Maximize2, Minimize2, RotateCcw, X } from 'lucide-react';
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, useMemo } from 'react';
 import { config } from '../diary.config';
-import { MONTH_END, isMonthLeaf, lastLeaf, leafFromHash, leafHash, leafName, leafOfMonth, memoOf, monthOf } from './book';
+import { MEMOS, MONTH_END, isMonthLeaf, lastLeaf, leafFromHash, leafHash, leafName, leafOfMonth, memoOf, monthOf } from './book';
 import { MemoBackground } from './components/MemoBackground';
 import { PAGE, PANEL, calendarCells, cellAt, dateKey, miniCells, monthKey } from './calendar/grid';
 import { CoverBackground } from './components/CoverBackground';
@@ -380,11 +380,18 @@ export function App() {
           {i + 1}
         </a>
       ))}
+      {/* M 아래에 메모 장마다 번호 */}
       {look.memo && (
-        <a href={leafHash(config.year, MONTH_END + 1)} aria-label="메모" aria-current={memo ? 'page' : undefined}>
+        <a href={leafHash(config.year, MONTH_END + 1)} aria-label="메모">
           M
         </a>
       )}
+      {look.memo &&
+        Array.from({ length: MEMOS }, (_, i) => (
+          <a key={`memo${i}`} href={leafHash(config.year, MONTH_END + 1 + i)} aria-label={`메모 ${i + 1}`} aria-current={memo === i + 1 ? 'page' : undefined}>
+            {i + 1}
+          </a>
+        ))}
     </nav>
   );
 

@@ -2,6 +2,16 @@
 
 const TIMING: KeyframeAnimationOptions = { duration: 750, easing: 'cubic-bezier(0.45, 0.05, 0.25, 1)', fill: 'both' };
 
+/**
+ * 종이가 90도를 넘는 순간(진행 0.5)에 보이는 면을 직접 바꾼다.
+ * 사파리(아이패드)는 backface-visibility만으로는 뒷면의 글씨가 거꾸로 비친다.
+ */
+function swapFaces(first: HTMLElement, second: HTMLElement, options: KeyframeAnimationOptions = TIMING) {
+  const steps = (from: number) => [{ opacity: from }, { opacity: from, offset: 0.5 }, { opacity: 1 - from, offset: 0.5 }, { opacity: 1 - from }];
+  first.animate(steps(1), options);
+  second.animate(steps(0), options);
+}
+
 /** 지금 보이는 장의 복사본. 캔버스 그림까지 옮긴다. */
 export function clonePage(page: HTMLElement): HTMLElement {
   const copy = page.cloneNode(true) as HTMLElement;
@@ -90,6 +100,7 @@ export function flip(old: HTMLElement, page: HTMLElement, direction: number) {
   page.style.visibility = 'hidden';
   stage.append(...under, leaf);
   old.remove();
+  swapFaces(front, back);
 
   const turn = leaf.animate(
     [{ transform: 'perspective(2600px) rotateY(0deg)' }, { transform: `perspective(2600px) rotateY(${forward ? -180 : 180}deg)` }],
@@ -166,6 +177,7 @@ function flipCover(closed: HTMLElement, opened: HTMLElement, old: HTMLElement, p
     between(-width / 4, 0).map((x) => ({ transform: `translateX(${x}px)` })),
     options,
   );
+  swapFaces(opening ? face : back, opening ? back : face, options);
   // 표지에 가려지는 동안 펼친 오른쪽 장은 덮은 책의 두께로 바뀐다. 끝에서 모양이 튀지 않는다.
   const fade = (layer: HTMLElement, shown: boolean) =>
     layer.animate(
@@ -224,6 +236,7 @@ export function closeCover(cover: HTMLElement, opened: HTMLElement, width: numbe
     ],
     TIMING,
   );
+  swapFaces(back, front);
   const under = rest.animate([{ transform: 'translateX(0)', opacity: 1 }, { opacity: 1, offset: 0.55 }, { transform: `translateX(${-half}px)`, opacity: 0 }], TIMING);
   const appearing = appear(stage.querySelectorAll('.tab, .shut'));
   const finish = () => {
@@ -269,6 +282,7 @@ export function openCover(body: HTMLElement, face: HTMLElement) {
     TIMING,
   );
   const moving = body.animate(slide, TIMING);
+  swapFaces(front, back);
   const finish = () => {
     finishRunning = null;
     [turn, moving, ...riding, ...appearing].forEach((animation) => animation.cancel());
