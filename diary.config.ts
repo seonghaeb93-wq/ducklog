@@ -6,4 +6,6 @@ export const config = {
   country: 'KR',
   /** src/themes/<이름>.json */
   theme: 'classic',
+  /** 배포한 사이트 주소. 안드로이드 앱이 여기서 새 버전이 있는지 보고 받아 옵니다. */
+  site: 'https://seonghaeb93-wq.github.io/diary/',
 };

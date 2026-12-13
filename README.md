@@ -1,5 +1,12 @@
 # DUCKLOG — 손글씨 다이어리
 
+## 📱 [안드로이드 앱 내려받기](https://seonghaeb93-wq.github.io/diary/DUCKLOG.apk) · [웹에서 바로 쓰기](https://seonghaeb93-wq.github.io/diary/)
+
+- 링크는 늘 **최신 버전**입니다. 갤럭시탭·휴대폰에서 눌러 받은 파일을 열면 설치됩니다. 처음에는 "출처를 알 수 없는 앱" 설치를 허용해야 합니다.
+- 업데이트는 **덮어 설치**하면 됩니다. 앱을 지우지 않으면 필기는 그대로입니다.
+- 새 버전이 올라오면 앱 오른쪽 위에 **새 버전 받기** 단추가 뜹니다.
+- 아이패드·PC는 웹으로 쓰며, 새 버전은 **업데이트** 단추를 누르면 바뀝니다.
+
 펜으로 필기해서 쓰는 월간 웹 다이어리입니다.
 
 ## 실행
@@ -87,11 +94,11 @@ npm run smoke   # 빌드한 사이트를 크롬으로 띄워 주요 동작 점�
 ## 안드로이드 앱(APK)
 사이트를 [Capacitor](https://capacitorjs.com)로 앱 안에 담습니다. 인터넷 없이 열리고, 마우스 필기는 앱에서 쓰지 않습니다.
 - 필요한 것: JDK 21, 안드로이드 SDK(platform 36, build-tools 36). 기본 위치는 `C:\Users\<이름>\dev-tools\`(`jdk21`, `android-sdk`)이고, 다른 곳에 있으면 `JAVA_HOME`, `ANDROID_HOME`으로 알려 줍니다.
-- `npm run apk`를 실행하면 `android/app/build/outputs/apk/debug/app-debug.apk`가 만들어집니다(자기 태블릿에서 써 보는 디버그용).
+- `npm run apk`를 실행하면 `android/app/build/outputs/apk/release/app-release.apk`가 만들어집니다. `npm run deploy`는 이 APK를 사이트에 `DUCKLOG.apk`로 함께 올립니다(커밋한 뒤에 실행하세요).
 - 앱 이름은 DUCKLOG, 패키지 ID는 `app.ducklog.diary`입니다(`capacitor.config.ts`).
-- 앱은 업데이트 단추가 없습니다. 새 APK를 설치해서 바꿉니다.
+- 새 버전: 앱은 켤 때와 10분마다 사이트의 `version.json`(커밋 수)을 읽어, 더 높으면 **새 버전 받기** 단추를 띄웁니다. 사이트 주소는 `diary.config.ts`의 `site`에서 바꿉니다.
 - S펜 버튼: 앱 화면 엔진은 버튼을 누른 채 그으면 필기 대신 글자를 선택합니다. 그래서 `MainActivity.java`가 버튼을 누른 채 시작한 필기를 "지우개 끝으로 그은 필기"로 바꿔 넘기고, 웹은 이를 버튼으로 읽습니다(브라우저에서 쓰는 글자판 우회는 앱에서 끕니다). 갤럭시탭 S9+에서 확인했습니다.
 - 백업: 앱에서는 설정의 "지금 백업하기"가 `문서/DUCKLOG/DUCKLOG-backup.json`에 덮어쓰고, 바로 앞 백업을 `DUCKLOG-backup-prev.json`으로 하나만 남깁니다(저장 권한 불필요, `MainActivity.java`의 `DuckFiles`). 다시 설치한 앱이 서명이 다르면 같은 이름 파일을 덮어쓰지 못할 수 있습니다.
 - 교환일기: 도구 줄 왼쪽의 책 아이콘(스티커북 옆). 둘이서 번갈아 한 장씩 쓰고, 쓴 장은 ⋯ 메뉴의 "보내기"로 파일을 만들어 카톡 등으로 보냅니다(앱은 공유 창, 웹은 공유 창이나 내려받기). 보낸 장은 잠기고, 상대 장이 와야 새 장을 쓸 수 있습니다. 설계는 `docs/exchange-diary-plan.md`.
 - 진단: `VITE_PEN_DEBUG=1 npm run apk`로 만들면 S펜 신호 칸이 항상 보입니다.
-- 다른 사람에게 나눠 줄 때는 서명한 배포용을 따로 만들어야 합니다. 서명 키는 저장소에 올리지 않습니다.
+- 서명: 빌드한 PC의 `~/.android/debug.keystore`로 서명합니다. **이 파일을 잃으면** 설치한 앱에 덮어 설치할 수 없으니 따로 보관하고, 저장소에는 올리지 않습니다.

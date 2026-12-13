@@ -7,8 +7,9 @@ android {
         applicationId "app.ducklog.diary"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // npm run apk가 커밋 수를 넘긴다. 클수록 새 버전이다.
+        versionCode((project.findProperty('buildNumber') ?: '1').toString().toInteger())
+        versionName "1.0.${project.findProperty('buildNumber') ?: '0'}"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -18,6 +19,8 @@ android {
     }
     buildTypes {
         release {
+            // 이 PC의 개발용 키(~/.android/debug.keystore)로 서명한다. 먼저 설치한 앱에 덮어 설치하려면 같은 키여야 한다.
+            signingConfig signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
