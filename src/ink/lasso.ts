@@ -18,14 +18,27 @@ function within([x, y]: Point, loop: Point[]): boolean {
   return inside;
 }
 
-/** 곧은 선처럼 점이 드문 획도 길이대로 판단할 수 있게 사이를 채운다 */
-const dense = (points: Point[]) =>
-  points.flatMap((point, i): Point[] => {
-    const next = points[i + 1];
-    if (!next) return [point];
-    const steps = Math.max(1, Math.ceil(Math.hypot(next[0] - point[0], next[1] - point[1]) / 6));
-    return Array.from({ length: steps }, (_, s): Point => [point[0] + ((next[0] - point[0]) * s) / steps, point[1] + ((next[1] - point[1]) * s) / steps, point[2]]);
+/** 선분 ab와 cd가 서로 가로지르는지 */
+function crosses(a: Point, b: Point, c: Point, d: Point): boolean {
+  const side = (p: Point, q: Point, r: Point) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+  return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
+}
+
+/** 점과 선분 ab 사이의 거리 */
+function near([x, y]: Point, [ax, ay]: Point, [bx, by]: Point): number {
+  const long = (bx - ax) ** 2 + (by - ay) ** 2;
+  const t = long ? Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / long)) : 0;
+  return Math.hypot(x - ax - (bx - ax) * t, y - ay - (by - ay) * t);
+}
+
+/** 획의 어느 한 부분이라도 둘러친 곳에 들었거나 둘러친 선에 닿았는지 */
+function touched(points: Point[], half: number, loop: Point[]): boolean {
+  if (points.some((point) => within(point, loop))) return true;
+  return points.some((from, i) => {
+    const to = points[i + 1] ?? from;
+    return loop.some((a, j) => near(a, from, to) <= half || crosses(from, to, a, loop[(j + 1) % loop.length]));
   });
+}
 
 /** 글상자에서 글씨가 있는 곳(상자 왼쪽에서 left만큼, 너비 width)과 상자 높이. 화면에서 재서 알려 준다. 모르면 undefined */
 export type Measure = (id: string) => { left: number; width: number; height: number } | undefined;
@@ -75,14 +88,11 @@ export function extentOf(item: Item, measure?: Measure): Box | null {
 const samples = (box: Box): Point[] =>
   [0, 0.5, 1].flatMap((fy) => [0, 0.5, 1].map((fx): Point => [box.left + (box.right - box.left) * fx, box.top + (box.bottom - box.top) * fy, 0]));
 
-/** 절반 넘게 안에 든 항목의 id. 글·스티커·테이프는 scope가 허락할 때만 */
+/** 고르는 항목의 id. 획은 한 부분만 걸려도, 글·스티커·테이프는 scope가 허락할 때 절반 넘게 들면 고른다 */
 export function pickInside(items: Item[], loop: Point[], scope: Scope = WRITING_ONLY, measure?: Measure): string[] {
   if (loop.length < 3) return [];
   return items.flatMap((item) => {
-    if (item.type === 'stroke') {
-      const points = dense(item.points);
-      return points.filter((point) => within(point, loop)).length * 2 > points.length ? [item.id] : [];
-    }
+    if (item.type === 'stroke') return touched(item.points, item.size / 2, loop) ? [item.id] : [];
     if (!(item.type === 'text' ? scope.text : scope.decor)) return [];
     const box = extentOf(item, measure);
     if (!box) return [];
