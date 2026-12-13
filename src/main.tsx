@@ -11,6 +11,7 @@ import './styles/binder.css';
 import './styles/text.css';
 import './styles/exchange.css';
 import './styles/stand.css';
+import './styles/phone.css';
 import { TEXT_CSS } from './text/html';
 
 document.head.appendChild(document.createElement('style')).textContent = TEXT_CSS;

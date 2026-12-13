@@ -32,7 +32,9 @@ export function useZoom(gestures: Gestures) {
     // 확대한 페이지는 책상 위의 노트처럼 어디로든 옮길 수 있다. 가장자리가 화면 한가운데에 올 때까지 끌 수 있어서,
     // 오른쪽 끝을 확대해도 그 부분을 가운데로 가져와 쓸 수 있다. 도구 모음이나 선반은 페이지 위에 떠 있다.
     const bounds = box.getBoundingClientRect();
-    const [cx, cy] = [bounds.left + box.clientLeft + sheet.offsetLeft + sheet.offsetWidth / 2, bounds.top + box.clientTop + sheet.offsetTop + sheet.offsetHeight / 2];
+    // 확대의 중심. 보통은 장의 가운데이고, 휴대폰에서는 보고 있는 부분의 가운데다.
+    const [ox, oy] = getComputedStyle(sheet).transformOrigin.split(' ').map(parseFloat);
+    const [cx, cy] = [bounds.left + box.clientLeft + sheet.offsetLeft + ox, bounds.top + box.clientTop + sheet.offsetTop + oy];
     current.current = clampView(
       next,
       { width: sheet.offsetWidth, height: sheet.offsetHeight },

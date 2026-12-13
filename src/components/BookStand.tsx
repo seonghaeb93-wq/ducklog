@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { Spot } from '../store/backupFormat';
 import { Floating } from './Floating';
+import { isPhone } from './usePhone';
 
 const HEIGHT = 94;
 /** 노트 한 칸의 폭과, 받침대 안에서 노트가 놓이는 자리. 노트 아래 끝(70px)이 받침의 윗면에 닿는다 */
@@ -13,7 +14,8 @@ const widthOf = (count: number) => count * SLOT + 4;
 /** 칸의 왼쪽에서 노트 표지 가운데까지. 점이 놓이는 곳 */
 const PEG = 32;
 /** 처음 자리. 화면이 커도 작아도 위에서 같은 높이(56px)라, 바로 밑의 테이프 걸이와 간격이 같다 */
-const fallback = (): Spot => ({ x: 0.003, y: 56 / window.innerHeight });
+// 휴대폰에서는 위의 두 줄(월 인덱스·단추) 아래에서 시작한다.
+const fallback = (): Spot => ({ x: 0.003, y: (isPhone() ? 100 : 56) / window.innerHeight });
 
 /** 받침대의 칸들을 작은 노트의 자리(화면 비율)로. 노트는 최대 5권까지라 한 줄로 늘어놓는다 */
 export function useSlots(spot: Spot | null, count: number): Spot[] {

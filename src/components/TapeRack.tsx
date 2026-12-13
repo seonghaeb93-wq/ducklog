@@ -1,4 +1,5 @@
 // 마스킹 테이프 걸이. 나무 틀의 막대에 롤이 옆으로 끼워져 있고, 늘어진 끝을 당겨 톱날에 뜯어 쓴다.
+import { isPhone } from './usePhone';
 import { pickFile } from '../store/files';
 import { Bookmark, ChevronDown, ChevronUp, ImagePlus, Trash2 } from 'lucide-react';
 import { useRef, useState, useSyncExternalStore } from 'react';
@@ -118,7 +119,7 @@ export function TapeRack({ spot, onMove, active, onPick, favorites, onFavorites,
     <Floating
       spot={spot}
       // 처음 자리는 노트 받침대 조금 아래. 접힌 채 시작하는 좁은 화면도 같다.
-      fallback={{ x: 0.003, y: 190 / window.innerHeight }}
+      fallback={{ x: 0.003, y: (isPhone() ? 234 : 190) / window.innerHeight }}
       onMove={onMove}
       className={flat ? 'rack flat' : open && home ? 'rack fresh' : 'rack'}
       label="마스킹 테이프 걸이"

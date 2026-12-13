@@ -3,7 +3,7 @@ import { pickFile } from './store/files';
 import { COVERS } from './covers';
 import { exchangeAt } from './exchange/store';
 import { tapOnlyCloses } from './ink/dismiss';
-import { ImagePlus, Maximize2, Minimize2, RotateCcw, X } from 'lucide-react';
+import { BookOpen, ImagePlus, Maximize2, Minimize2, RotateCcw, X } from 'lucide-react';
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, useMemo } from 'react';
 import { config } from '../diary.config';
 import { LAST_LEAF, leafFromHash, leafHash, leafName, leafOfMonth, monthOf } from './book';
@@ -16,6 +16,7 @@ import { LockSwitch } from './components/LockSwitch';
 import { clonePage, coverWith, finishFlip, flip } from './components/flip';
 import { InkSurface, type Brush } from './components/InkSurface';
 import { UpdateButton } from './components/UpdateButton';
+import { isPhone, usePhone } from './components/usePhone';
 import { MonthBackground } from './components/MonthBackground';
 import { PanelBackground } from './components/PanelBackground';
 import { Settings } from './components/Settings';
@@ -69,10 +70,24 @@ type Diary = ExtraDiary & { name: string; change(change: DiaryChange): void };
 /** 받침대에 둘 수 있는 노트의 수 */
 const MOST_NOTES = 5;
 
+/** 휴대폰에서 한 번에 보는 부분들: 장마다 쪽 좌표의 왼쪽·오른쪽 끝과 이름 */
+const PARTS: [number, number, string][][] = [
+  [[800, 1600, '표지']],
+  [[0, 800, '목표'], [800, 1600, '연간']],
+  [[40, 1190, '달력'], [1196, 1574, '계획·체크']],
+];
+
 export function App() {
   const [leaf, setLeaf] = useState(() => leafFromHash(location.hash));
   const [selected, setSelected] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
+  const phone = usePhone();
+  /** 휴대폰에서 보고 있는 부분 */
+  const [part, setPart] = useState(0);
+  /** 휴대폰에서 받침대와 테이프 걸이를 꺼내 놓았는지 */
+  const [shelf, setShelf] = useState(false);
+  const parts = PARTS[Math.min(leaf, 2)];
+  const shownPart = Math.min(part, parts.length - 1);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [tool, setTool] = useState<PointerTool>(pencil);
   const [settings, setSettings] = useState(toolDefaults);
@@ -151,9 +166,15 @@ export function App() {
   ];
 
   const zoom = useZoom({
-    canNext: leaf < LAST_LEAF,
-    canPrevious: leaf > 0,
+    canNext: leaf < LAST_LEAF || (phone && shownPart < parts.length - 1),
+    canPrevious: leaf > 0 || (phone && shownPart > 0),
     onSwipe: (step) => {
+      if (phone) {
+        const next = shownPart + step;
+        if (next >= 0 && next < parts.length) return setPart(next);
+        // 앞 장으로 가면 그 장의 끝 부분부터
+        setPart(step > 0 ? 0 : 1);
+      }
       location.hash = leafHash(config.year, leaf + step);
     },
   });
@@ -170,9 +191,12 @@ export function App() {
       const next = leafFromHash(location.hash);
       if (next === shownLeaf.current) return;
       finishFlip();
-      const copy = clonePage(page.current!);
-      coverWith(copy, page.current!);
-      leaving.current = { copy, direction: Math.sign(next - shownLeaf.current) };
+      // 휴대폰은 장의 일부만 보여 넘기는 효과를 쓰지 않는다.
+      if (!isPhone()) {
+        const copy = clonePage(page.current!);
+        coverWith(copy, page.current!);
+        leaving.current = { copy, direction: Math.sign(next - shownLeaf.current) };
+      }
       shownLeaf.current = next;
       setLeaf(next);
       setSelected(null);
@@ -286,7 +310,11 @@ export function App() {
 
   const calendar = calendarCells(config.year, month);
   const cells = [...calendar, ...miniCells(config.year, month)];
-  const select = (date: string) => setSelected((current) => (current === date ? null : date));
+  const select = (date: string) => {
+    // 휴대폰에서는 고른 날의 글이 있는 쪽으로 간다.
+    if (phone && selected !== date) setPart(1);
+    setSelected((current) => (current === date ? null : date));
+  };
 
   let panelTitle = 'MONTHLY CHECK POINT';
   if (selected) {
@@ -310,6 +338,21 @@ export function App() {
       onSize={(size) => set({ size })}
       knob={knobPicture(look.knob)}
     />
+  );
+
+  /** 책 옆의 월 인덱스. 휴대폰에서는 위의 가로 줄 */
+  const monthTabs = (
+    <nav className="month-tabs" aria-label="월 인덱스" style={{ marginLeft: leaf === 0 ? 13 : RIM }} onClick={() => setPart(0)}>
+      {/* 0번은 맨 앞의 연간 달력 */}
+      <a href={leafHash(config.year, 1)} aria-label="연간 달력" aria-current={leaf === 1 ? 'page' : undefined}>
+        0
+      </a>
+      {Array.from({ length: 12 }, (_, i) => (
+        <a key={i} href={leafHash(config.year, leafOfMonth(i + 1))} aria-current={leaf === leafOfMonth(i + 1) ? 'page' : undefined}>
+          {i + 1}
+        </a>
+      ))}
+    </nav>
   );
 
   const percent = (value: number, total: number) => `${(value / total) * 100}%`;
@@ -353,7 +396,7 @@ export function App() {
 
   return (
     <main
-      className={[isDocked(look.rack) ? 'rack-bottom' : 'rack-left', textured ? 'textured' : '', night ? 'night' : '', sheetColor(look.sheet) ? 'tinted' : '', pointing ? 'pointing' : ''].join(' ').trim() || undefined}
+      className={[isDocked(look.rack) ? 'rack-bottom' : 'rack-left', textured ? 'textured' : '', night ? 'night' : '', sheetColor(look.sheet) ? 'tinted' : '', pointing ? 'pointing' : '', phone ? 'phone' : '', shelf ? 'shelf-open' : ''].join(' ').trim() || undefined}
       style={{ background: look.dark ? '#47474d' : theme.desk, '--paper': theme.paper, '--accent': theme.accent, '--grain': grainImage } as CSSProperties}
     >
       <header>
@@ -364,11 +407,37 @@ export function App() {
       {store.error() && <p role="alert">{store.error()}</p>}
       {!holidays && <p role="alert">{config.year}년 {config.country} 공휴일 파일이 없어 공휴일을 표시하지 않습니다.</p>}
 
+      {phone && (
+        <>
+          {monthTabs}
+          {/* 손가락 필기 중에는 밀어서 넘길 수 없어 단추로도 고른다 */}
+          <div className="phone-bar">
+            {parts.length > 1 &&
+              parts.map(([, , name], i) => (
+                <button key={name} aria-pressed={i === shownPart} onClick={() => setPart(i)}>
+                  {name}
+                </button>
+              ))}
+            <button className="shelf-button" title="노트와 테이프" aria-label="노트와 테이프" aria-pressed={shelf} onClick={() => setShelf(!shelf)}>
+              <BookOpen size={18} aria-hidden />
+            </button>
+          </div>
+        </>
+      )}
+
       <div className="stage" ref={zoom.stage}>
         <div
           className={leaf === 0 ? 'page closed' : locked ? 'page locked' : 'page'}
           ref={zoom.page}
-          style={zoom.view.scale > 1 ? { transform: `translate(${zoom.view.x}px, ${zoom.view.y}px) scale(${zoom.view.scale})` } : undefined}
+          style={
+            {
+              ...(zoom.view.scale > 1 && { transform: `translate(${zoom.view.x}px, ${zoom.view.y}px) scale(${zoom.view.scale})` }),
+              // 가장자리의 표지가 보이게 조금 넉넉히
+              ...(phone && { '--mid': (parts[shownPart][0] + parts[shownPart][1]) / 2, '--span': parts[shownPart][1] - parts[shownPart][0] + 24 }),
+              // 오른쪽 부분을 볼 때 옆의 달력 조각이 비치지 않게
+              ...(phone && leaf >= 2 && shownPart === 1 && { clipPath: 'inset(-12px -40px -12px calc(1184 * var(--u)))' }),
+            } as CSSProperties
+          }
         >
           <BookBody cover={look.cover} closed={leaf === 0} before={leaf > 0 ? 2 + leaf * 1.2 : 0} after={leaf < LAST_LEAF ? 2 + (LAST_LEAF - leaf) * 1.2 : 0} />
 
@@ -444,18 +513,7 @@ export function App() {
 
           {look.gutter && leaf > 0 && <div className="gutter" />}
 
-          {/* 책 옆의 월 인덱스 */}
-          <nav className="month-tabs" aria-label="월 인덱스" style={{ marginLeft: leaf === 0 ? 13 : RIM }}>
-            {/* 0번은 맨 앞의 연간 달력 */}
-            <a href={leafHash(config.year, 1)} aria-label="연간 달력" aria-current={leaf === 1 ? 'page' : undefined}>
-              0
-            </a>
-            {Array.from({ length: 12 }, (_, i) => (
-              <a key={i} href={leafHash(config.year, leafOfMonth(i + 1))} aria-current={leaf === leafOfMonth(i + 1) ? 'page' : undefined}>
-                {i + 1}
-              </a>
-            ))}
-          </nav>
+          {!phone && monthTabs}
         </div>
         <div className="corner-tools">
           {zoom.view.scale > 1 && (

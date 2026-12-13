@@ -1,0 +1,94 @@
+/* 휴대폰 세로 화면. 모두 main.phone 안에서만 먹어 태블릿과 노트북은 그대로다. */
+main.phone {
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+}
+
+/* 도구 줄은 엄지가 닿는 아래에 */
+main.phone > header {
+  order: 3;
+}
+
+main.phone .tool-popover {
+  top: auto !important;
+  bottom: 68px;
+  left: 8px !important;
+  right: 8px;
+}
+
+main.phone .picker {
+  top: auto !important;
+  bottom: 68px;
+  max-height: calc(100dvh - 90px) !important;
+}
+
+/* 월 인덱스는 위의 가로 줄 */
+main.phone .month-tabs {
+  position: static;
+  flex: none;
+  flex-direction: row;
+  gap: 2px;
+  margin: 0 !important;
+}
+
+main.phone .month-tabs a,
+main.phone .month-tabs a[aria-current='page'] {
+  width: auto;
+  height: 32px;
+  border-radius: 8px;
+}
+
+.phone-bar {
+  display: flex;
+  gap: 6px;
+}
+
+.phone-bar button {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--paper);
+  box-shadow: 1px 1px 3px #0002;
+  font-size: 13px;
+}
+
+.phone-bar button[aria-pressed='true'] {
+  background: var(--accent);
+  color: #fff;
+}
+
+.phone-bar .shelf-button {
+  margin-left: auto;
+}
+
+/* 한 번에 한 부분만. --mid는 그 부분의 가운데, --span은 폭(쪽 좌표 1600×1000) */
+main.phone .stage {
+  /* 태블릿의 걸이 자리 여백은 두지 않는다 */
+  margin: 0;
+  overflow: hidden;
+  padding: 0;
+}
+
+main.phone .page {
+  position: absolute;
+  --u: min(100cqw / var(--span), 100cqh / 1000);
+  width: calc(var(--u) * 1600);
+  left: calc(50cqw - var(--mid) * var(--u));
+  top: calc(50cqh - 500 * var(--u));
+  transform-origin: calc(var(--mid) * var(--u)) 50%;
+  translate: none;
+}
+
+/* 좁은 화면에서는 크게 보기 창이 더 작아진다 */
+main.phone .panel-buttons [aria-label='크게 보기'] {
+  display: none;
+}
+
+/* 받침대와 테이프 걸이는 단추로 연다 */
+main.phone:not(.shelf-open) :is(.floating.stand, .floating.rack, .floating.binder-closed) {
+  display: none;
+}
+
+/* 좁은 스티커북: 단추는 한 줄에 하나씩 */
+main.phone .mine-tools {
+  grid-template-columns: 1fr;
+}
