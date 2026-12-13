@@ -196,7 +196,7 @@ function Panel({ color, before, onColor, onPick, basics, kept, ink, reset }: Pan
               setStrength(alphaOf(reset.color));
             }}
           >
-            기본
+            기본값
           </button>
         )}
         <button title="화면에서 색 가져오기" aria-label="화면에서 색 가져오기" onClick={onPick}>
