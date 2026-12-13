@@ -325,6 +325,15 @@ header .update {
   stroke-linejoin: round;
 }
 
+.settings .side-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 2px 6px;
+  font-size: 13px;
+}
+
 .settings .mode {
   display: flex;
   gap: 2px;

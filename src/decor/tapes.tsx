@@ -77,14 +77,16 @@ export function tapeStyle(id: string): TapeStyle {
   return TAPES.find((tape) => tape.id === id) ?? TAPES[0];
 }
 
-/** 테이프의 폭과 길이에 무늬를 몇 번, 얼마나 늘여 넣을지 */
+/**
+ * 폭에는 무늬가 딱 정수 번 들어가게 늘이거나 줄인다. 길이 방향은 같은 배율 그대로라
+ * 테이프가 길든 짧든 간격이 일정하고, 끝에서는 무늬가 잘린다.
+ */
 function fitTiles(tape: TapeStyle, fit: { width: number; length: number }) {
   const wide = tape.wide ?? tape.tile;
   const rows = Math.max(1, Math.floor(fit.width / tape.tile + 0.25));
-  const down = fit.width / (rows * tape.tile);
-  const columns = Math.max(1, Math.round(fit.length / (wide * down)));
-  const along = fit.length > 0 ? fit.length / (columns * wide) : down;
-  return { wide, rows, columns, along, down };
+  const scale = fit.width / (rows * tape.tile);
+  const columns = Math.max(1, Math.ceil(fit.length / (wide * scale) - 0.001));
+  return { wide, rows, columns, scale };
 }
 
 /** 무늬 한 칸 */
@@ -99,9 +101,9 @@ function Tile({ tape }: { tape: TapeStyle }) {
  * 좌표는 TapePattern의 fit과 같다.
  */
 export function TapeTiles({ tape, fit }: { tape: TapeStyle; fit: { width: number; length: number } }) {
-  const { wide, rows, columns, along, down } = fitTiles(tape, fit);
+  const { wide, rows, columns, scale } = fitTiles(tape, fit);
   return (
-    <g transform={`translate(0 ${-fit.width / 2}) scale(${along} ${down})`}>
+    <g transform={`translate(0 ${-fit.width / 2}) scale(${scale})`}>
       <rect width={columns * wide} height={rows * tape.tile} fill={tape.base} />
       {(tape.image || tape.motif) &&
         Array.from({ length: rows * columns }, (_, i) => (
@@ -116,14 +118,12 @@ export function TapeTiles({ tape, fit }: { tape: TapeStyle; fit: { width: number
 
 /**
  * fit을 주면 무늬를 테이프 좌표(길이 방향 x, 폭 가운데 y=0)에 맞춘다.
- * 폭과 길이에 무늬가 딱 정수 번 들어가게 늘이거나 줄여서 그림과 글자가 잘리지 않는다.
  */
 export function TapePattern({ id, tape, fit }: { id: string; tape: TapeStyle; fit?: { width: number; length: number } }) {
   const wide = tape.wide ?? tape.tile;
   let transform: string | undefined;
   if (fit) {
-    const { along, down } = fitTiles(tape, fit);
-    transform = `translate(0 ${-fit.width / 2}) scale(${along} ${down})`;
+    transform = `translate(0 ${-fit.width / 2}) scale(${fitTiles(tape, fit).scale})`;
   }
   return (
     <pattern id={id} width={wide} height={tape.tile} patternUnits="userSpaceOnUse" patternTransform={transform}>

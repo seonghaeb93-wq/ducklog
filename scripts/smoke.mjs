@@ -89,7 +89,7 @@ try {
   // 보내기 전의 장은 지울 수 있다
   await click('.exchange .xfoot .more');
   await text('.xmenu button', '이 장 지우기');
-  await text('.xmenu button', '네, 지우기');
+  await click('.xmenu .xsure');
   await sleep(500);
   check('보내기 전의 장은 지울 수 있다', (await run(`JSON.parse(localStorage.getItem('diary.exchange')).pages.length`)) === 0);
   await text('.exchange .chip', '새 장 쓰기');

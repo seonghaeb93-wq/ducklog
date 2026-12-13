@@ -38,6 +38,7 @@ export interface InkSettings {
   night: boolean;
   onUndo(): void;
   onPlaced?(): void;
+  onLassoDone?(): void;
 }
 
 interface Props {
@@ -241,6 +242,17 @@ export function ExchangeBook({ onRemove, slot, name: title, spot, onMove, cover,
     document.addEventListener('pointerdown', cancel, true);
     return () => document.removeEventListener('pointerdown', cancel, true);
   }, [dropping]);
+
+  // 이 장 지우기를 한 번 누른 상태도 다른 곳을 누르면 풀린다.
+  const erasing = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (sure !== 'remove') return;
+    const cancel = (event: PointerEvent) => {
+      if (!erasing.current?.contains(event.target as Node)) setSure(null);
+    };
+    document.addEventListener('pointerdown', cancel, true);
+    return () => document.removeEventListener('pointerdown', cancel, true);
+  }, [sure]);
 
   const turn = !!book && myTurn(book);
   const nameOf = (nb: Notebook, page: Page) => (isMine(nb, page) ? nb.me.name : nb.friend?.name ?? '친구');
@@ -455,17 +467,13 @@ export function ExchangeBook({ onRemove, slot, name: title, spot, onMove, cover,
         )}
         {editable &&
           (sure === 'remove' ? (
-            <>
-              <p className="hint xask">
-                <Trash2 size={16} aria-hidden /> 이 장을 지울까요? 쓴 것은 되살릴 수 없어요.
-              </p>
-              <button role="menuitem" onClick={() => remove(page)}>
-                네, 지우기
-              </button>
-              <button role="menuitem" onClick={() => setSure(null)}>
-                아니요
-              </button>
-            </>
+            // 다이어리 삭제와 같은 모양: 한 번 더 누르면 지운다.
+            <button ref={erasing} role="menuitem" className="xsure" onClick={() => remove(page)}>
+              <strong>
+                <Trash2 size={16} aria-hidden /> 삭제하시겠습니까?
+              </strong>
+              <small>한 번 더 누르면 삭제됩니다.</small>
+            </button>
           ) : (
             <button role="menuitem" onClick={() => setSure('remove')}>
               <Trash2 size={16} aria-hidden /> 이 장 지우기

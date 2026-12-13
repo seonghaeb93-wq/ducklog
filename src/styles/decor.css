@@ -355,6 +355,16 @@ main.rack-right .stage {
   cursor: grab;
 }
 
+/* 끌어 올린 노트는 도구 모음 위에 얹혀야 ✕·작게 단추를 누를 수 있다. 설정 같은 창보다는 아래 */
+.floating.binder-open.lifted,
+.floating.binder-mini.lifted {
+  z-index: 12;
+}
+
+main:has(.backdrop) .floating.lifted {
+  z-index: 9;
+}
+
 .floating.binder-shut {
   --w: min(250px, 60vw, 54dvh);
   z-index: 9;

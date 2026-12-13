@@ -11,6 +11,7 @@ import { assets } from '../store/assets';
 import { PanelBackground } from './PanelBackground';
 import type { Prefs } from '../store/backupFormat';
 import { THEMES, themeFor } from '../themes';
+import { sideOf, spotOf } from './BookStand';
 import { ColorPicker } from './ColorPicker';
 
 const SKINS: [Prefs['skin'], string][] = [
@@ -95,6 +96,7 @@ export function Settings({ prefs, onChange, onSaveImage, onError, onClose }: Pro
   const picking = useRef<HTMLInputElement | null>(null);
   useSyncExternalStore(assets.subscribe, assets.version);
   const [tab, setTab] = useState<(typeof TABS)[number][0]>('deco');
+  const right = sideOf(prefs.stand) === 'right';
   const theme = themeFor(prefs.theme);
   const custom = prefs.theme.startsWith('#');
 
@@ -255,6 +257,19 @@ export function Settings({ prefs, onChange, onSaveImage, onError, onClose }: Pro
             TOGGLES.map(([group, items]) => (
               <section key={group}>
                 <h3>{group}</h3>
+                {group === '화면' && (
+                  <div className="side-row">
+                    <span>노트·테이프 판 위치</span>
+                    <div className="mode" role="group" aria-label="노트·테이프 판 위치">
+                      <button aria-pressed={!right} onClick={() => onChange({ stand: spotOf('left') })}>
+                        왼쪽
+                      </button>
+                      <button aria-pressed={right} onClick={() => onChange({ stand: spotOf('right') })}>
+                        오른쪽
+                      </button>
+                    </div>
+                  </div>
+                )}
                 <div className="switches">
                   {items.map(([key, title, help]) => (
                     <button key={key} role="switch" aria-checked={prefs[key]} onClick={() => onChange({ [key]: !prefs[key] })}>

@@ -21,8 +21,17 @@ interface Props {
   children: ReactNode;
 }
 
+/** 끌어 올릴 수 있는 끝. 책 위 30px의 ✕·작게 단추는 화면 안에 남는다 */
+const LIFT = 34;
+
 export function Floating({ spot, fallback, onMove, className, label, canDrag, pinch, minTop = 0, children }: Props) {
   const [dragged, setDragged] = useState<Spot | null>(null);
+  /** 끌어서 옮긴 뒤에는 minTop보다 위에도 둔다. 처음 뜨는 자리는 그대로다 */
+  const [lifted, setLifted] = useState(false);
+  useEffect(() => {
+    if (!minTop) setLifted(false);
+  }, [minTop]);
+  const lowest = dragged || lifted ? Math.min(minTop, LIFT) : minTop;
   /** 마지막 누름이 끌기였는지 */
   const moved = useRef(false);
   const at = dragged ?? spot ?? fallback;
@@ -68,7 +77,10 @@ export function Floating({ spot, fallback, onMove, className, label, canDrag, pi
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', end);
       window.removeEventListener('pointercancel', end);
-      if (next.type === 'pointerup' && last) onMove(last, { x: next.clientX, y: next.clientY });
+      if (next.type === 'pointerup' && last) {
+        setLifted(true);
+        onMove(last, { x: next.clientX, y: next.clientY });
+      }
       setDragged(null);
     };
     window.addEventListener('pointermove', move);
@@ -79,10 +91,10 @@ export function Floating({ spot, fallback, onMove, className, label, canDrag, pi
   return (
     <div
       ref={box}
-      className={`floating ${className}${dragged ? ' dragging' : ''}`}
+      className={`floating ${className}${dragged ? ' dragging' : ''}${minTop && (dragged || lifted) ? ' lifted' : ''}`}
       aria-label={label}
       // 화면 밖으로 나가지 않게 남은 폭 안에서 놓는다.
-      style={{ left: `min(${at.x * 100}vw, max(0px, calc(100vw - ${size.width + 4}px)))`, top: `max(${minTop}px, min(${at.y * 100}dvh, calc(100dvh - ${size.height + 4}px)))`, ...(pinch && pinch.view.scale > 1 && ({ transform: `translate(${pinch.view.x}px, ${pinch.view.y}px) scale(${pinch.view.scale})`, '--pinch': pinch.view.scale } as CSSProperties)) }}
+      style={{ left: `min(${at.x * 100}vw, max(0px, calc(100vw - ${size.width + 4}px)))`, top: `max(${lowest}px, min(${at.y * 100}dvh, calc(100dvh - ${size.height + 4}px)))`, ...(pinch && pinch.view.scale > 1 && ({ transform: `translate(${pinch.view.x}px, ${pinch.view.y}px) scale(${pinch.view.scale})`, '--pinch': pinch.view.scale } as CSSProperties)) }}
       onPointerDownCapture={pinch?.down}
       onPointerDown={startDrag}
       // 끌어 옮긴 뒤의 클릭은 무시한다.

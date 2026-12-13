@@ -2,7 +2,7 @@ import { getStroke } from 'perfect-freehand';
 import type { Item, Point, StrokeItem } from '../tools/types';
 import { nibPoints } from './fountain';
 import { inkFor } from './night';
-import { appended } from './redraw';
+import { appended, sameStrokes } from './redraw';
 import { TEXTURES, fineness, grainFill, noise, seedOf, strokeMood } from './grain';
 import { LAYER_ALPHA, washLayers } from './wash';
 import { CRAYON_DOT, crayonTile } from './crayon';
@@ -91,18 +91,16 @@ function pathFor(item: StrokeItem): Path2D {
   // 연필은 가장자리를 조금씩 흔들어 거칠게 만든다.
   const rough = (texture?.rough ?? 0) * fineness(item.size) * (texture ? moodOf(item).rough : 1);
   const seed = rough ? seedOf(item.id) : 0;
+  const edge = rough ? outline.map(([x, y]) => [x + (noise(x + seed, y) - 0.5) * rough * 2, y + (noise(y + seed, x) - 0.5) * rough * 2]) : outline;
+  // 테두리를 직선으로 이으면 확대했을 때 각져 보이므로 곡선으로 잇는다. 거칠게 그리는 결만 직선이다.
+  const smooth = fountain || rough < 0.5;
   const path = new Path2D();
-  outline.forEach(([x, y], i) => {
-    // 만년필은 굵은 획의 테두리가 각지지 않게 곡선으로 잇는다.
-    if (fountain && i) {
-      const [nextX, nextY] = outline[(i + 1) % outline.length];
+  edge.forEach(([x, y], i) => {
+    if (!i) path.moveTo(x, y);
+    else if (smooth) {
+      const [nextX, nextY] = edge[(i + 1) % edge.length];
       path.quadraticCurveTo(x, y, (x + nextX) / 2, (y + nextY) / 2);
-      return;
-    }
-    const px = rough ? x + (noise(x + seed, y) - 0.5) * rough * 2 : x;
-    const py = rough ? y + (noise(y + seed, x) - 0.5) * rough * 2 : y;
-    if (i) path.lineTo(px, py);
-    else path.moveTo(px, py);
+    } else path.lineTo(x, y);
   });
   path.closePath();
   paths.set(item, path);
@@ -135,6 +133,38 @@ function roughen(points: Point[], rough: number, seed: number): Point[] {
       return [x + (noise(x + seed, y) - 0.5) * rough * 2, y + (noise(y + seed, x) - 0.5) * rough * 2, to[2]];
     });
   });
+}
+
+/** 색연필의 결: 획 안쪽에 긋는 방향으로 가는 줄 몇 가닥을 한 번 더 칠한다. 색은 같은 결 무늬 그대로다. */
+function fibers(context: CanvasRenderingContext2D, item: StrokeItem) {
+  if (item.points.length < 2) return;
+  const width = item.size * TEXTURES.color.width;
+  const seed = seedOf(item.id);
+  context.save();
+  context.clip(pathFor(item));
+  context.strokeStyle = context.fillStyle;
+  context.lineCap = 'round';
+  context.lineJoin = 'round';
+  context.lineWidth = width * 0.1;
+  context.globalAlpha = 0.75;
+  // 가닥은 짧게 끊어, 줄이 아니라 종이에 긁힌 결처럼 보이게 한다.
+  [-0.34, -0.17, 0, 0.15, 0.31].forEach((offset, line) => {
+    context.setLineDash([width * (0.9 + noise(seed, line) * 1.4), width * (0.5 + noise(line, seed) * 1.2)]);
+    context.lineDashOffset = noise(seed + 7, line) * width * 5;
+    context.beginPath();
+    item.points.forEach(([x, y], i) => {
+      const [ax, ay] = item.points[Math.max(0, i - 1)];
+      const [bx, by] = item.points[Math.min(item.points.length - 1, i + 1)];
+      const long = Math.hypot(bx - ax, by - ay) || 1;
+      // 진행 방향에 직각으로 비켜 놓고, 가닥이 조금씩 흔들리게 한다.
+      const shift = width * (offset + (noise(seed + line, Math.floor(i / 5)) - 0.5) * 0.14);
+      const [px, py] = [x - ((by - ay) / long) * shift, y + ((bx - ax) / long) * shift];
+      if (i) context.lineTo(px, py);
+      else context.moveTo(px, py);
+    });
+    context.stroke();
+  });
+  context.restore();
 }
 
 const crayons = new WeakMap<StrokeItem, Path2D>();
@@ -319,6 +349,11 @@ export function render(canvas: HTMLCanvasElement, items: Item[], logicalWidth: n
   if (!context) return;
   const key = `${canvas.width} ${canvas.height} ${logicalWidth} ${pad} ${night} ${shown}`;
   const last = drawn.get(canvas);
+  // 테이프나 스티커를 긋고 끄는 동안에는 움직일 때마다 불리므로, 필기가 그대로면 손대지 않는다.
+  if (last?.key === key && sameStrokes(last.items, items)) {
+    drawn.set(canvas, { key, items });
+    return;
+  }
   // 획이 더해지기만 했으면 있는 그림 위에 새 획만 그린다.
   const added = last?.key === key ? appended(last.items, items) : null;
   drawn.set(canvas, { key, items });
@@ -361,6 +396,7 @@ export function render(canvas: HTMLCanvasElement, items: Item[], logicalWidth: n
       }
       context.fillStyle = item.tool === 'pencil' ? grainFill(context, item.grain ?? 'hb', color, item.size, seedOf(item.id)) : color;
       context.fill(pathFor(item));
+      if (item.tool === 'pencil' && item.grain === 'color') fibers(context, item);
       // 4B는 테두리에 옅은 번짐을 한 겹 둘러 무른 심처럼 보이게 한다.
       if (item.tool === 'pencil' && item.grain === 'soft') {
         context.globalAlpha = 0.28;

@@ -246,7 +246,7 @@ describe('도형 보정', () => {
   });
 
   it('원', () => {
-    expect(recognizeShape(draw(ring(36, () => 120), 1))).toHaveLength(73);
+    expect(recognizeShape(draw(ring(36, () => 120), 1))).toHaveLength(181);
   });
 
   it('한 획으로 그린 테두리 별과 겹쳐 그린 별', () => {
@@ -258,7 +258,7 @@ describe('도형 보정', () => {
     for (const sides of [5, 6]) {
       const made = recognizeShape(draw(ring(sides, () => 150), 2));
       // 둥글게 보이면 원이 될 수는 있어도 각진 모양이 되지는 않는다.
-      expect(made === null || made.length === 73).toBe(true);
+      expect(made === null || made.length === 181).toBe(true);
     }
   });
 

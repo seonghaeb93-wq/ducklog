@@ -44,6 +44,8 @@ interface Options {
   scope: Scope;
   /** 글상자의 높이 */
   measure: Measure;
+  /** 고른 것의 선택지(잘라내기·복사·삭제·스티커)를 누른 뒤 */
+  onDone?(): void;
   /** 꾹 누른 곳에 붙인 것이 있으면 그것을 고르고 true */
   onHoldDecor(pointerId: number, point: Point): boolean;
 }
@@ -58,9 +60,11 @@ interface Dragging {
   next: Item[] | null;
   /** 칸 밖으로 끌고 나간 상태 */
   out?: boolean;
+  /** 손가락으로 만지는 중인지 */
+  touch: boolean;
 }
 
-export function useLasso({ id, width, height, pad, unit, active, finger, tool, box, items, draft, setDraft, toPoint, scope, measure, onHoldDecor, outlet }: Options) {
+export function useLasso({ id, width, height, pad, unit, active, finger, tool, box, items, draft, setDraft, toPoint, scope, measure, onHoldDecor, outlet, onDone }: Options) {
   /** 칸 밖으로 끌고 나간 동안 따로 그려 보이는 것. 칸의 그림은 칸 밖이 잘린다 */
   const [away, setAway] = useState<Item[] | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
@@ -109,6 +113,25 @@ export function useLasso({ id, width, height, pad, unit, active, finger, tool, b
     hold.current = { pointerId, x: clientX, y: clientY, timer };
   }
 
+  /**
+   * 두 번째 손가락이 닿았다(두 손가락 확대). 첫 손가락으로 두르거나 끌던 것은 없던 일로 하고 true.
+   * 펜으로 하던 것은 건드리지 않는다.
+   */
+  function pinched(pointerId: number): boolean {
+    if (hold.current && hold.current.pointerId !== pointerId) release();
+    const current = drag.current;
+    if (!current?.touch || current.pointerId === pointerId) return false;
+    drag.current = null;
+    setGrabbing(false);
+    setDragging(false);
+    setTurn(0);
+    setLoop(null);
+    setDraft(null);
+    setAway(null);
+    setPicked(current.ids);
+    return true;
+  }
+
   /** 올가미의 누름이면 true. 펜은 두르고, 고른 것은 펜이나 손가락으로 만진다. */
   function down(event: React.PointerEvent, point: Point): boolean {
     release();
@@ -130,7 +153,7 @@ export function useLasso({ id, width, height, pad, unit, active, finger, tool, b
     event.currentTarget.setPointerCapture(event.pointerId);
     // 손가락으로 두를 때 화면이 같이 밀리지 않게
     if (finger) setGrabbing(true);
-    drag.current = { pointerId: event.pointerId, mode, from: point, points: [point], items, ids: picked, next: null };
+    drag.current = { pointerId: event.pointerId, mode, from: point, points: [point], items, ids: picked, next: null, touch: event.pointerType === 'touch' };
     if (mode === 'loop') {
       setPicked([]);
       startHold(event, point);
@@ -279,17 +302,26 @@ export function useLasso({ id, width, height, pad, unit, active, finger, tool, b
             return { x: top.x, above: top.y - 40, below: screen(0, frame.bottom).y + 12 };
           }}
         >
-          <button
-            onClick={() => {
-              copy();
-              remove();
-            }}
-          >
-            잘라내기
-          </button>
-          <button onClick={copy}>복사</button>
-          <button onClick={remove}>삭제</button>
-          <button onClick={toSticker}>스티커로 만들기</button>
+          {(
+            [
+              ['잘라내기', () => (copy(), remove())],
+              ['복사', copy],
+              ['삭제', remove],
+              ['스티커로 만들기', () => void toSticker()],
+            ] as const
+          ).map(([label, run]) => (
+            <button
+              key={label}
+              onClick={() => {
+                run();
+                clear();
+                // 올가미를 고르기 전의 도구로 돌아간다.
+                onDone?.();
+              }}
+            >
+              {label}
+            </button>
+          ))}
         </SelectionMenu>
       )}
       {paste && (
@@ -330,5 +362,5 @@ export function useLasso({ id, width, height, pad, unit, active, finger, tool, b
     </>
   );
 
-  return { down, move, up, overlay };
+  return { down, move, up, pinched, overlay };
 }

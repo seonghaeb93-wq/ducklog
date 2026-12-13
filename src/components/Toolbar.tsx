@@ -9,6 +9,7 @@ import { WriterIcon } from './WriterIcon';
 import { pen } from '../tools/pen';
 import { brush } from '../tools/brush';
 import { pencil } from '../tools/pencil';
+import { highlighter } from '../tools/highlighter';
 
 const FOLDED = 'diary.toolbarFolded';
 
@@ -96,7 +97,6 @@ export function Toolbar({ app, current, color, size, palette, variant, onVariant
               onClick={() => {
                 if (option.tool === pen) return onTool(pen);
                 onPick(pencil, option.id);
-                setMenu(null);
               }}
             >
               <WriterIcon kind={option.id} />
@@ -121,10 +121,7 @@ export function Toolbar({ app, current, color, size, palette, variant, onVariant
           key={option.id}
           aria-label={option.label}
           aria-pressed={option.id === variant}
-          onClick={() => {
-            onVariant(option.id);
-            setMenu(null);
-          }}
+          onClick={() => onVariant(option.id)}
         >
           <WriterIcon kind={option.id} />
           <span>{option.label}</span>
@@ -132,6 +129,8 @@ export function Toolbar({ app, current, color, size, palette, variant, onVariant
       ))}
     </div>
   );
+  /** 쓰는 도구는 굵기를 도구 모음이 아니라 고르기 창에서, 펜마다 따로 정한다 */
+  const ownSize = writing || current === brush || current === highlighter;
   const level = levelOf(size, current.sizes);
   // 점의 크기는 눈금을 따라 자란다.
   const dot = 3 + level * 0.17;
@@ -198,7 +197,7 @@ export function Toolbar({ app, current, color, size, palette, variant, onVariant
             {variants}
           </>
         )}
-        {current.popover !== 'all' && current.sizes.length > 1 && (
+        {!ownSize && current.popover !== 'all' && current.sizes.length > 1 && (
           <>
             <span className="divider" />
             {sizes}
@@ -211,8 +210,8 @@ export function Toolbar({ app, current, color, size, palette, variant, onVariant
 
       {menu && current.popover && !app.mouse && (
         <div ref={popup} className="tool-popover" role="dialog" aria-label={writing ? '필기도구' : current.label} style={menu}>
-          {writing ? writers : current === brush ? paints : <div>{variants}</div>}
-          {current.popover === 'all' && <div>{sizes}</div>}
+          {writing ? writers : current === brush ? paints : variants && <div>{variants}</div>}
+          {(ownSize || current.popover === 'all') && <div>{sizes}</div>}
         </div>
       )}
     </>

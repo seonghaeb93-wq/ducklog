@@ -215,7 +215,8 @@ function closedShape(points: XY[]): XY[] | null {
   const triangle = fitTriangle(points, size);
   if (triangle) return close(triangle);
 
-  if (n === 4) return close(rectangle(found));
+  // 네 모서리로 잡혀도 점들이 변에서 멀면 사각형이 아니다(찌그러진 원).
+  if (n === 4 && points.every((p) => Math.min(...found.map((a, i) => offSegment(p, a, found[(i + 1) % 4]))) <= size * 0.07)) return close(rectangle(found));
   // 별이 아니면서 모서리가 다섯 개 이상인 모양(오각형·육각형 등)은 만들지 않고 그린 대로 둔다.
   return ellipse() ?? (n <= 3 ? close(found) : null);
 
@@ -225,9 +226,10 @@ function closedShape(points: XY[]): XY[] | null {
     const error = points.reduce((s, p) => s + Math.abs(Math.hypot((p.x - box.x) / rx, (p.y - box.y) / ry) - 1), 0) / points.length;
     if (error > 0.07) return null;
     if (Math.abs(rx - ry) < Math.max(rx, ry) * 0.12) rx = ry = (rx + ry) / 2;
-    return Array.from({ length: 73 }, (_, i) => ({
-      x: box.x + rx * Math.cos((i * Math.PI) / 36),
-      y: box.y + ry * Math.sin((i * Math.PI) / 36),
+    // 확대해도 각져 보이지 않게 촘촘히 찍는다.
+    return Array.from({ length: 181 }, (_, i) => ({
+      x: box.x + rx * Math.cos((i * Math.PI) / 90),
+      y: box.y + ry * Math.sin((i * Math.PI) / 90),
     }));
   }
 }
@@ -350,7 +352,7 @@ function fitArc(points: XY[], length: number): XY[] | null {
       // 너무 넓게 퍼진(거의 직선인) 원이나 아주 작은 원호는 제외
       if (mine <= radius * 0.06 && Math.max(...errors) <= radius * 0.16 && radius * Math.abs(span) > length * 0.7 && radius * Math.abs(span) < length * 1.3) {
         const start = Math.atan2(local[0].y - center.y, local[0].x - center.x);
-        const count = Math.max(8, Math.ceil(Math.abs(span) / 0.07));
+        const count = Math.max(8, Math.ceil(Math.abs(span) / 0.035));
         return Array.from({ length: count + 1 }, (_, i) => ({
           x: mean.x + center.x + radius * Math.cos(start + (span * i) / count),
           y: mean.y + center.y + radius * Math.sin(start + (span * i) / count),

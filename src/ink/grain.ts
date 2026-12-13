@@ -24,8 +24,8 @@ export const TEXTURES: Record<Grain, Texture> = {
   hb: { holes: 0, alpha: [0.34, 0.76], dot: 1.2, rough: 0.1, width: 1, thick: 1.3 },
   // 4B: 무른 심. 굵고 진하며 가장자리가 부드럽게 번진다.
   soft: { holes: 0, alpha: [0.68, 1], dot: 1.3, rough: 0.35, width: 1.1, thick: 0.96 },
-  // 색연필: 빈틈이 숭숭하고 가장자리가 거친 알갱이 선
-  color: { holes: 0.3, alpha: [0.45, 0.9], dot: 1.6, rough: 1.2, width: 1.7, thick: 0.9 },
+  // 색연필: 종이 올록볼록에 걸려 흰 틈이 잘게 남고, 긋는 방향으로 결이 생긴다. holes는 쓰지 않는다(paperAlpha)
+  color: { holes: 0, alpha: [0.2, 1], dot: 1.15, rough: 0.9, width: 1.7, thick: 0.9 },
   // 수채화: 넓은 붓에 얼룩진 옅은 물감. 겹칠수록 진해진다.
   water: { holes: 0, alpha: [0.08, 1], dot: 2.5, rough: 2.2, width: 3.6 },
   // 크레파스: 결 무늬를 쓰지 않고 crayon.ts의 무늬로 그린다. 여기서는 굵기만 쓴다.
@@ -65,6 +65,12 @@ export function tooth(x: number, y: number, cell = 2, side = 128): number {
   return top * (1 - v) + bottom * v;
 }
 
+/** 색연필이 종이에 묻는 진하기. 잔 알갱이와 몇 칸짜리 덩어리를 겹쳐, 낮은 자리는 흰 종이가 비친다. */
+export function paperAlpha(x: number, y: number): number {
+  const paper = noise(x, y) * 0.5 + tooth(x + 13, y + 7, 4) * 0.5;
+  return paper < 0.37 ? 0 : Math.min(1, TEXTURES.color.alpha[0] + (paper - 0.37) * 1.7);
+}
+
 const tiles = new Map<string, HTMLCanvasElement>();
 
 function tile(grain: Grain, color: string): HTMLCanvasElement {
@@ -84,7 +90,7 @@ function tile(grain: Grain, color: string): HTMLCanvasElement {
       // 큰 얼룩과 작은 얼룩을 겹치고 대비를 높여, 물이 고인 자리와 마른 자리가 나뉘게 한다.
       const blot = (tooth(x, y, 32) * 0.65 + tooth(x + 41, y + 17, 8) * 0.35 - 0.5) * 1.9 + 0.5;
       const shade = grain === 'water' ? Math.max(0, Math.min(1, blot * 0.92 + noise(y + 500, x) * 0.08)) : noise(y + 500, x);
-      context.globalAlpha = alpha[0] + (alpha[1] - alpha[0]) * shade;
+      context.globalAlpha = grain === 'color' ? paperAlpha(x, y) : alpha[0] + (alpha[1] - alpha[0]) * shade;
       context.fillRect(x, y, 1, 1);
     }
   }

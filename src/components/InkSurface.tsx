@@ -39,6 +39,8 @@ interface Props {
   zoom?: number;
   /** 스티커처럼 한 번 붙이면 끝나는 것을 붙였을 때 */
   onPlaced?(): void;
+  /** 올가미의 선택지를 누른 뒤 */
+  onLassoDone?(): void;
   /** 펜으로 톡톡 쳤을 때 */
   onUndo(): void;
   /** 펜으로 같은 자리를 두 번 톡 치면 되돌리는 기능을 쓰는지 */
@@ -89,7 +91,7 @@ interface Writing {
   rest: { x: number; y: number; time: number; timer: number };
 }
 
-export function InkSurface({ id, width, height, pad = 0, brush, zoom = 1, finger = false, onUndo, tapUndo = true, shapeFix = true, onPlaced, onTap, night = false, readOnly = false, lassoWith = { text: false, decor: false }, outlet, className, style, children }: Props) {
+export function InkSurface({ id, width, height, pad = 0, brush, zoom = 1, finger = false, onUndo, tapUndo = true, shapeFix = true, onPlaced, onLassoDone, onTap, night = false, readOnly = false, lassoWith = { text: false, decor: false }, outlet, className, style, children }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const inkCanvas = useRef<HTMLCanvasElement>(null);
@@ -421,6 +423,7 @@ export function InkSurface({ id, width, height, pad = 0, brush, zoom = 1, finger
 
     // 두 번째 손가락이 닿으면 두 손가락 확대다. 하던 붙이기·옮기기는 없던 일로 한다.
     if (pointerType === 'touch' && !palm) {
+      if (lassoed.pinched(event.pointerId)) return;
       if (editing.current && editing.current.pointerId !== event.pointerId) {
         dropDecor(false);
         return;
@@ -595,6 +598,7 @@ export function InkSurface({ id, width, height, pad = 0, brush, zoom = 1, finger
         height: element.offsetHeight,
       };
     },
+    onDone: onLassoDone,
     onHoldDecor(pointerId, [x, y]) {
       const item = decorAt(store.items(id) ?? [], x, y);
       if (item) chooseByPress(item, pointerId, x, y);

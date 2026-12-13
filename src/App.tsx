@@ -39,6 +39,8 @@ import { store } from './store/surfaces';
 import { isDarkSheet, sheetColor } from './ink/night';
 import { sheetTheme, themeFor } from './themes';
 import { eraser, pencil, pointerTools, sticker, tape } from './tools';
+import { lasso } from './tools/lasso';
+import { brush as brushTool } from './tools/brush';
 import type { AppActions, PointerTool } from './tools/types';
 
 const PenDebug = lazy(() => import('./components/PenDebug').then((module) => ({ default: module.PenDebug })));
@@ -49,7 +51,15 @@ const COVER_ID = `cover:${config.year}`;
 /** 크게 보기에서 하루 칸 양옆에 더 쓰는 여백 */
 const MARGIN = 280;
 
-const toolDefaults = Object.fromEntries(
+interface ToolSetting {
+  color: string;
+  size: number;
+  variant?: string;
+  /** 펜 종류마다 따로 고른 굵기 */
+  sizes?: Record<string, number>;
+}
+
+const toolDefaults: Record<string, ToolSetting> = Object.fromEntries(
   [...pointerTools, tape, sticker].map((tool) => [
     tool.id,
     { color: tool.palette ? themeFor(prefs.get().theme)[tool.palette][0] : '', size: tool.defaultSize, variant: tool.defaultVariant ?? tool.variants?.[0].id },
@@ -103,6 +113,8 @@ export function App() {
   const [settings, setSettings] = useState(toolDefaults);
   /** 꾸미기를 고르기 전에 쓰던 도구. 붙이고 나면 돌아간다. */
   const lastWritingTool = useRef<PointerTool>(pencil);
+  /** 올가미를 고르기 직전의 도구 */
+  const beforeLasso = useRef<PointerTool>(pencil);
   /** 사진 고르기 창이 닫힐 때까지 입력 요소를 붙잡아 둔다 */
   const photoInput = useRef<HTMLInputElement | null>(null);
   /** 잠깐 보여 주는 안내 */
@@ -272,17 +284,22 @@ export function App() {
   const exchangeIds = Object.values(openIds).flat();
   const visible = [...diaryVisible, ...exchangeIds];
 
+  // 연필 종류와 붓 종류는 저마다 굵기를 따로 갖는다. 만년필의 종류는 필압이라 굵기와 상관없다.
+  const sizeKey = tool === pencil || tool === brushTool ? (settings[tool.id].variant ?? '') : '';
+
   const brush: Brush = {
     tool,
     ...settings[tool.id],
+    size: settings[tool.id].sizes?.[sizeKey] ?? settings[tool.id].size,
     eraserSize: settings[eraser.id].size,
     eraserVariant: settings[eraser.id].variant,
   };
 
-  const set = (change: Partial<{ color: string; size: number; variant: string }>) =>
-    setSettings((all) => ({ ...all, [tool.id]: { ...all[tool.id], ...change } }));
+  const set = ({ size, ...change }: Partial<{ color: string; size: number; variant: string }>) =>
+    setSettings((all) => ({ ...all, [tool.id]: { ...all[tool.id], ...change, ...(size !== undefined && { sizes: { ...all[tool.id].sizes, [sizeKey]: size } }) } }));
   const choose = (next: PointerTool) => {
     if (!next.anyPointer) lastWritingTool.current = next;
+    if (next === lasso && tool !== lasso) beforeLasso.current = tool.anyPointer ? lastWritingTool.current : tool;
     setTool(next);
   };
   const pickWriter = (next: PointerTool, variant: string) => {
@@ -401,7 +418,7 @@ export function App() {
   /** 어느 장의 표면에나 같은 것 */
   /** 마우스 모드에서는 누르고 넘기기만 한다 */
   const pointing = look.mouse && !isApp;
-  const common = { brush, readOnly: locked || pointing, lassoWith: { text: look.lassoText, decor: look.lassoDecor }, tapUndo: look.tapUndo, shapeFix: look.shapeFix, finger: look.finger, night, onUndo: actions.undo, onPlaced: tool === sticker ? stopDecorating : undefined };
+  const common = { brush, readOnly: locked || pointing, lassoWith: { text: look.lassoText, decor: look.lassoDecor }, tapUndo: look.tapUndo, shapeFix: look.shapeFix, finger: look.finger, night, onUndo: actions.undo, onPlaced: tool === sticker ? stopDecorating : undefined, onLassoDone: () => setTool(beforeLasso.current) };
 
   const panel = (className: string, style?: CSSProperties) => {
     const large = className === 'large';
@@ -591,7 +608,6 @@ export function App() {
 
       <BookStand
         side={side}
-        onSide={(next) => prefs.set({ stand: { x: next === 'right' ? 1 : 0, y: 0 } })}
         folded={look.standFolded}
         onFold={(standFolded) => prefs.set({ standFolded })}
         cells={standCells}
@@ -637,7 +653,7 @@ export function App() {
           marks={diary.marks}
           onMarks={(marks) => diary.change({ marks })}
           // 교환일기 속지는 늘 흰 종이라 어두운 속지용 색 바꿈을 쓰지 않는다.
-          ink={{ brush, lassoWith: common.lassoWith, tapUndo: look.tapUndo, shapeFix: look.shapeFix, finger: look.finger, pointing, night: false, onUndo: actions.undo, onPlaced: common.onPlaced }}
+          ink={{ brush, lassoWith: common.lassoWith, tapUndo: look.tapUndo, shapeFix: look.shapeFix, finger: look.finger, pointing, night: false, onUndo: actions.undo, onPlaced: common.onPlaced, onLassoDone: common.onLassoDone }}
           paper="#fffdf8"
           onNotice={setNotice}
           onVisible={(ids) => setOpenIds((all) => ({ ...all, [diary.slot]: ids }))}

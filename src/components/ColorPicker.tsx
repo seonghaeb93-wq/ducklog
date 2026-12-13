@@ -259,10 +259,10 @@ function Panel({ color, before, onColor, onPick, basics, kept, ink, reset }: Pan
                   style={{ background: slot }}
                   onPointerDown={() => {
                     hold.current.done = false;
-                    // 길게 누르면 지금 색으로 바꿔 넣는다.
+                    // 길게 누르면 지운다.
                     hold.current.timer = window.setTimeout(() => {
                       hold.current.done = true;
-                      store(slots.map((old, at) => (at === i ? color : old)));
+                      store(slots.filter((_, at) => at !== i));
                     }, 550);
                   }}
                   onPointerUp={() => clearTimeout(hold.current.timer)}
@@ -278,7 +278,7 @@ function Panel({ color, before, onColor, onPick, basics, kept, ink, reset }: Pan
                 </button>
               )}
             </div>
-            <p className="hint">+ 로 저장 · 길게 누르면 바꾸기</p>
+            <p className="hint">+ 로 저장 · 길게 누르면 삭제</p>
           </>
         )}
       </div>

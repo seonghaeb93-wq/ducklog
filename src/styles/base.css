@@ -590,7 +590,7 @@ html.dark .notice {
 
 .tool-popover {
   position: fixed;
-  z-index: 11;
+  z-index: 13;
   display: grid;
   justify-items: center;
   gap: 6px;

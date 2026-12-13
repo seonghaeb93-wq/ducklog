@@ -1,5 +1,5 @@
 // 스티커와 테이프를 SVG로 그린다. 페이지, 걸이, 다이어리에서 함께 쓴다.
-import { useId } from 'react';
+import { memo, useId } from 'react';
 import { assets } from '../store/assets';
 import type { DecorItem, Item, StickerItem, TapeItem } from '../tools/types';
 import type { Shape } from './art';
@@ -80,7 +80,8 @@ function StickerView({ item }: { item: StickerItem }) {
 }
 
 /** fill은 pattern 이름. tiles면 pattern 대신 무늬를 직접 그리고 fill을 테두리 자르기 이름으로 쓴다. */
-function TapeView({ item, fill, tiles }: { item: TapeItem; fill: string; tiles: boolean }) {
+// 다른 테이프를 긋는 동안 이미 붙인 것까지 다시 그리지 않는다.
+const TapeView = memo(function TapeView({ item, fill, tiles }: { item: TapeItem; fill: string; tiles: boolean }) {
   // 왼쪽에서 오른쪽으로 그려야 글자 무늬가 뒤집히지 않는다.
   const flipped = item.x2 < item.x1;
   const [x1, y1, x2, y2] = flipped ? [item.x2, item.y2, item.x1, item.y1] : [item.x1, item.y1, item.x2, item.y2];
@@ -105,7 +106,7 @@ function TapeView({ item, fill, tiles }: { item: TapeItem; fill: string; tiles: 
       )}
     </g>
   );
-}
+});
 
 const TRASH = 'M-6 -4h12M-2 -4v-2h4v2M-4.5 -4l1 10h7l1-10';
 const PENCIL = 'M-5 5l1-4l7-7l3 3l-7 7ZM1 -4l3 3';

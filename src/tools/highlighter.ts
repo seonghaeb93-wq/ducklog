@@ -11,5 +11,6 @@ export const highlighter: PointerTool = {
   palette: 'highlighterColors',
   sizes: [14, 22, 34],
   defaultSize: 22,
+  popover: 'variants',
   start: (context, point) => strokeSession('highlighter', context, point),
 };

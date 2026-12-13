@@ -22,7 +22,7 @@ const top = () => (isPhone() ? 100 : 56);
 
 export type Side = 'left' | 'right';
 export const sideOf = (spot: Spot | null): Side => (spot && spot.x * window.innerWidth + WIDTH / 2 > window.innerWidth / 2 ? 'right' : 'left');
-const spotOf = (side: Side): Spot => ({ x: side === 'right' ? 1 : 0.003, y: top() / window.innerHeight });
+export const spotOf = (side: Side): Spot => ({ x: side === 'right' ? 1 : 0.003, y: top() / window.innerHeight });
 
 /** 노트 칸들을 작은 노트의 자리(화면 비율)로 */
 export function useSlots(side: Side, count: number): Spot[] {
@@ -59,8 +59,8 @@ export function standCellAt({ x, y }: { x: number; y: number }): number | null {
 }
 
 interface Props {
+  /** 왼쪽·오른쪽은 세부 설정에서 정한다 */
   side: Side;
-  onSide(side: Side): void;
   folded: boolean;
   onFold(folded: boolean): void;
   /** 칸마다 놓인 노트. 빈 칸은 BLANK */
@@ -82,7 +82,7 @@ interface Props {
 
 const cellPosition = (i: number) => ({ left: INSET.x + (i % COLUMNS) * SLOT + COVER, top: INSET.y + Math.floor(i / COLUMNS) * ROW });
 
-export function BookStand({ side, onSide, folded, onFold, cells, rows, mostRows, onRows, addAt, onAdd, children, color, onColor, kept }: Props) {
+export function BookStand({ side, folded, onFold, cells, rows, mostRows, onRows, addAt, onAdd, children, color, onColor, kept }: Props) {
   const right = side === 'right';
   const Close = right ? ChevronRight : ChevronLeft;
   const Open = right ? ChevronLeft : ChevronRight;
@@ -98,12 +98,11 @@ export function BookStand({ side, onSide, folded, onFold, cells, rows, mostRows,
       // 접으면 가까운 쪽 화면 끝에 손잡이만 남는다.
       spot={folded ? { x: right ? 1 : 0, y: spotOf(side).y } : spotOf(side)}
       fallback={spotOf(side)}
-      // 끌어다 놓으면 가까운 쪽에 붙는다.
-      onMove={(next) => onSide(sideOf(next))}
+      onMove={() => {}}
       className={['stand', folded && 'folded', right && 'right'].filter(Boolean).join(' ')}
       label="노트와 테이프"
-      // 손잡이는 누르면 접고, 끌면 판을 옮긴다.
-      canDrag={(element) => !!element.closest('.stand-fold') || !element.closest('button, .shelves')}
+      // 판은 끌어 옮기지 않는다.
+      canDrag={() => false}
     >
       {!folded && (
         <>
@@ -132,7 +131,7 @@ export function BookStand({ side, onSide, folded, onFold, cells, rows, mostRows,
           </div>
         </>
       )}
-      {/* 판 옆에 달린 손잡이: 누르면 판을 접고 펴고, 끌면 좌우로 옮긴다 */}
+      {/* 판 옆에 달린 손잡이: 누르면 판을 접고 편다 */}
       <button className="stand-fold" title={folded ? '받침대 펼치기' : '받침대 접기'} aria-label={folded ? '받침대 펼치기' : '받침대 접기'} onClick={() => onFold(!folded)}>
         {folded ? <Open size={16} aria-hidden /> : <Close size={16} aria-hidden />}
       </button>
