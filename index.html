@@ -1,22 +1,24 @@
 <!doctype html>
 <html lang="ko">
   <head>
-    <meta http-equiv="Content-Security-Policy" content="default-src &#39;self&#39;; script-src &#39;self&#39;; style-src &#39;self&#39; &#39;unsafe-inline&#39;; img-src &#39;self&#39; data: blob:; connect-src &#39;self&#39; https://seonghaeb93-wq.github.io; object-src &#39;none&#39;; base-uri &#39;none&#39;; form-action &#39;none&#39;">
-    <meta name="referrer" content="no-referrer">
-
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=overlays-content" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>DUCKLOG 새 주소 안내</title>
     <link rel="icon" href="./icon-192.png" />
-    <title>DUCKLOG</title>
-    <!-- 아이폰·아이패드의 홈 화면 아이콘 -->
     <link rel="apple-touch-icon" href="./icon-192.png" />
-    <!-- 앱이 뜨기 전에도 책상 색이어서 새로고침할 때 하얗게 번쩍이지 않는다 -->
-    <style>html{background:#eceae6}html.dark{background:#47474d}</style>
-    <script src="./boot.js"></script>
-    <script type="module" crossorigin src="./assets/index-Du1YeWMC.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BaOx2pQF.css">
-  <link rel="manifest" href="./manifest.webmanifest"></head>
+    <style>body{color:#3a332c;word-break:keep-all;background:#f6f3ec;place-items:center;min-height:100dvh;margin:0;font:15px/1.6 system-ui,Noto Sans KR,sans-serif;display:grid}main{box-sizing:border-box;text-align:center;background:#fff;border-radius:20px;width:min(360px,92vw);padding:28px 24px;box-shadow:0 6px 24px #0001}img{width:88px;height:88px}h1{margin:8px 0 4px;font-size:20px}p{margin:8px 0}.go,button{box-sizing:border-box;width:100%;font:inherit;cursor:pointer;border-radius:999px;margin-top:14px;padding:13px;font-weight:700;text-decoration:none;display:block}.go{color:#fff;background:#5fb8e8;border:0}button{color:#2f86b5;background:#fff;border:1.5px solid #5fb8e8}button:disabled{opacity:.6}small{color:#877e74;margin-top:12px;display:block}#said:empty{display:none}#said{font-weight:700}</style>
+    <script type="module" crossorigin src="./assets/index-CaEqb5zQ.js"></script>
+  </head>
   <body>
-    <div id="root"></div>
+    <main>
+      <img src="./icon-192.png" alt="" />
+      <h1>DUCKLOG가 새 주소로 옮겼어요</h1>
+      <p>ducklog-517709.web.app</p>
+      <a class="go" href="https://ducklog-517709.web.app/">새 주소로 가기</a>
+      <button id="backup" type="button">백업하기</button>
+      <p id="said" role="status"></p>
+      <small>이 주소에 쓴 일기가 있으면 먼저 <b>백업하기</b>로 파일을 받은 뒤, 새 주소의 설정 → 저장 · 백업 → <b>백업 불러오기</b>에서 골라 주세요.</small>
+    </main>
   </body>
 </html>
